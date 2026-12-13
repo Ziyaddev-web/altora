@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Altora Digital</title>
+<meta name="claude:search" content="Application mobile de gestion d'agence digitale : pipeline de prospects, clients, projets en cours, deadlines, suivi des paiements (avance et solde, contrats mensuels récurrents), dépenses et marge. Interface sombre bleu nuit avec barre d'onglets en bas, comme un CRM de poche. Fonctionne hors-ligne et s'installe sur l'écran d'accueil.">
+<meta name="theme-color" content="#0a2540">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Altora">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0d2c4b;--card:#113558;--line:rgba(143,211,255,.16);--ink:#fff;--mute:#a7c1da;--sky:#8fd3ff;--pink:#ff5c8a;--r:16px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(var(--st) + 12px) 18px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;flex:1;line-height:1.1}
+header small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);display:grid;place-items:center}
+.ib svg{width:22px;height:22px}
+main{padding:16px 16px calc(96px + var(--sb));max-width:760px;margin:0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#07203a;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + var(--sb))}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;color:var(--mute);text-decoration:none;font-size:12px;border-radius:12px;min-height:52px}
+nav a svg{width:24px;height:24px}
+nav a.on{color:var(--sky)}
+nav a.on svg{stroke-width:2.2}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fab{position:fixed;right:18px;bottom:calc(86px + var(--sb));z-index:6;width:58px;height:58px;border-radius:18px;border:0;background:var(--pink);color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.fab svg{width:28px;height:28px;stroke-width:2.4}
+h2{font-size:15px;font-weight:600;color:var(--mute);margin:26px 2px 10px}
+.hero{background:var(--sky);color:#0a2540;border-radius:22px;padding:20px 20px 18px}
+.hero .lab{font-size:14px;font-weight:600}
+.hero .big{font-size:clamp(38px,11vw,54px);font-weight:300;line-height:1.05;letter-spacing:-.02em;margin:4px 0 12px}
+.hero .row{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 11px;font-size:13px;font-weight:600;background:rgba(10,37,64,.1)}
+.pill.late{background:var(--pink);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.kpi{background:var(--card);border-radius:var(--r);padding:12px 12px 10px}
+.kpi b{display:block;font-size:20px;font-weight:600;line-height:1.15;overflow-wrap:anywhere}
+.kpi span{font-size:13px;color:var(--mute)}
+.list{display:grid;gap:8px}
+.item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid transparent;border-radius:var(--r);padding:13px 14px}
+.item:active{border-color:var(--line)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.top strong{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .amt{font-weight:600;white-space:nowrap}
+.sub{font-size:14px;color:var(--mute);margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.tag{font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;background:rgba(143,211,255,.13);color:var(--sky);white-space:nowrap}
+.tag.late{background:rgba(255,92,138,.18);color:var(--pink)}
+.tag.ok{background:var(--sky);color:#0a2540}
+.tag.dim{background:rgba(255,255,255,.07);color:var(--mute)}
+.bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--sky);border-radius:9px}
+.bar.pay i{background:var(--pink)}
+.bars2{display:grid;gap:5px;margin-top:10px;font-size:12px;color:var(--mute)}
+.bars2 div{display:grid;grid-template-columns:72px minmax(0,1fr) 40px;gap:8px;align-items:center}
+.bars2 .bar{margin:0}
+.seg{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -16px 8px;padding-inline:16px;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;border:1px solid var(--line);background:transparent;border-radius:99px;padding:9px 14px;font-size:14px;color:var(--mute);min-height:40px}
+.seg button.on{background:var(--ink);color:#0a2540;border-color:var(--ink);font-weight:600}
+.seg button em{font-style:normal;opacity:.7;margin-left:4px}
+.sum{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin:2px 2px 10px}
+.sum b{color:var(--ink)}
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:22px;text-align:center;color:var(--mute)}
+.btn{border:0;border-radius:12px;min-height:46px;padding:0 18px;font-weight:600;background:var(--sky);color:#0a2540}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.danger{background:transparent;border:1px solid rgba(255,92,138,.5);color:var(--pink)}
+.btn.pink{background:var(--pink);color:#fff}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chart{display:flex;align-items:flex-end;gap:8px;height:150px;background:var(--card);border-radius:var(--r);padding:14px 12px 10px}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:12px;color:var(--mute)}
+.chart i{display:block;width:100%;max-width:44px;border-radius:8px 8px 3px 3px;background:var(--sky);min-height:3px}
+.chart .bb{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:3px;width:100%}.chart .bb i{width:44%;max-width:20px}.chart .bb i.ex{background:var(--pink)}
+.chart b{font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92dvh;background:var(--bg2);color:var(--ink);border-radius:22px 22px 0 0;overflow:auto}
+dialog::backdrop{background:rgba(3,12,24,.6)}
+@media(min-width:700px){dialog{margin:auto;border-radius:22px}}
+.sh{padding:16px 18px calc(20px + var(--sb))}
+.shh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;position:sticky;top:-16px;background:var(--bg2);padding:16px 0 8px;margin-top:-16px;z-index:2}
+.shh h3{margin:0;font-size:21px;font-weight:700}
+form.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+form.fm label{grid-column:span 2;display:grid;gap:5px}
+form.fm label.half{grid-column:span 1}
+form.fm label[hidden]{display:none}
+form.fm label span{font-size:13px;color:var(--mute);font-weight:600}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;min-height:46px}
+input[type=date]{min-height:46px}
+textarea{resize:vertical}
+.fmacts{grid-column:span 2;display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.fmacts .btn{flex:1}
+.pays{margin-top:22px;border-top:1px solid var(--line);padding-top:6px}
+.pr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pr .t{flex:1}.pr .item{flex:1;min-width:0}.pr .btn{flex:none}
+.pr .t b{display:block;font-weight:600}
+.pr .t small{color:var(--mute);font-size:13px}
+.note{font-size:13px;color:var(--mute);margin:8px 2px}
+.banner{background:rgba(255,92,138,.14);color:#ffd0dc;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.loading{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;color:var(--mute)}
+.contact a{color:var(--sky)}
+.btn:disabled{opacity:.35}
+.pbtn{all:unset;flex:1;min-width:0;cursor:pointer;display:block}
+.toast{position:fixed;left:50%;bottom:calc(150px + var(--sb));transform:translateX(-50%);background:var(--ink);color:#0a2540;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="loading" id="ld">Chargement des données…</div>
+<header><h1 id="ttl">Altora Digital<small id="sttl"></small></h1>
+<button class="ib" id="cfg" aria-label="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+<main id="app"></main>
+<button class="fab" id="fab" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<nav id="nav">
+<a href="#accueil" data-t="accueil"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
+<a href="#pipeline" data-t="pipeline"><svg viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg>Pipeline</a>
+<a href="#clients" data-t="clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.6 5.2"/></svg>Clients</a>
+<a href="#projets" data-t="projets"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Projets</a>
+<a href="#finance" data-t="finance"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2M7 6V4h10v2"/></svg>Finance</a>
+</nav>
+<dialog id="dlg"><div class="sh" id="dbody"></div></dialog>
+<div class="toast" id="toast"></div>
+<script>
+{
+const STAGES=[['Nouveau',10],['Qualifié',25],['Proposition',50],['Négociation',75],['Gagné',100],['Perdu',0]];
+const OPEN=['Nouveau','Qualifié','Proposition','Négociation'];
+const PSTAT=['À démarrer','En cours','En revue','Livré','Annulé'];
+const ACTIVE=['À démarrer','En cours','En revue'];
+const SERV=['Site web','E-commerce','Branding','Social media','Publicité','SEO','Application','Autre'];
+const SRC=['Instagram','LinkedIn','Recommandation','Prospection','Site web','Autre'];
+const METH=['Virement','Espèces','Chèque','Carte','Autre'];
+const ECAT=['Hébergement','Nom de domaine','Outils & abonnements','Freelance / sous-traitance','Publicité (budget client)','Matériel','Salaires','Loyer & bureau','Déplacement','Impôts & taxes','Autre'];
+const KINDS=['contacts','projects','payments','expenses'];
+const LS='altora:v1';
+const TITLES={accueil:'Altora Digital',pipeline:'Pipeline',clients:'Clients',projets:'Projets',finance:'Finance'};
+
+let S={contacts:[],projects:[],payments:[],expenses:[],settings:{cur:'MAD'}};
+let DB=null,BASE='',MODE='local';
+const UI={stage:'Nouveau',pf:'actifs',ff:'retard',cf:''};
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const td=()=>ymd(new Date());
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const daysTo=s=>s?Math.round((pd(s)-pd(td()))/864e5):null;
+const nf=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
+const money=n=>nf.format(Math.round(n||0))+' '+(S.settings.cur||'MAD');
+const short=n=>{n=Math.round(n||0);return n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e4?Math.round(n/1e3)+'k':nf.format(n)};
+const fdate=s=>s?pd(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):'—';
+const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
+const cname=id=>S.contacts.find(c=>c.id===id)?.name||'—';
+const proj=id=>S.projects.find(p=>p.id===id);
+const isRec=p=>!!p&&p.billing==='Mensuel';
+const mlabel=ym=>pd(ym+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+function occs(p){const out=[];if(!isRec(p)||!p.start||!p.monthly)return out;const lim=addD(31),endYM=p.end?p.end.slice(0,7):'9999-12';
+ const day=pad(Math.min(28,Math.max(1,Math.round(p.day)||+p.start.slice(8)||1)));let[y,m]=p.start.slice(0,7).split('-').map(Number);
+ for(let i=0;i<360;i++){const ym=y+'-'+pad(m),due=ym+'-'+day;if(ym>endYM||due>lim)break;out.push({ym,due});if(++m>12){m=1;y++}}return out}
+let PC=null;
+const PAY=()=>PC||(PC=S.payments.concat(...S.projects.filter(p=>isRec(p)&&p.status!=='Annulé').map(p=>occs(p).filter(o=>!S.payments.some(x=>x.projectId===p.id&&x.occ===o.ym))
+ .map(o=>({id:'v:'+p.id+':'+o.ym,projectId:p.id,kind:'rec',occ:o.ym,label:'Mensualité '+mlabel(o.ym),amount:+p.monthly||0,due:o.due,paid:false,virtual:true})))));
+const paysOf=pid=>PAY().filter(p=>p.projectId===pid);
+const mrrOf=p=>isRec(p)&&!['Annulé','Livré'].includes(p.status)&&p.start&&p.start<=addD(31)&&(!p.end||p.end>=td())?+p.monthly||0:0;
+const projValue=p=>isRec(p)?sum(paysOf(p.id).filter(x=>!x.skip&&(x.paid||x.due<=td())),x=>x.amount):+p.price||0;
+const paidOf=pid=>sum(paysOf(pid).filter(p=>p.paid),p=>p.amount);
+/* dépenses : ponctuelles ou mensuelles (comptées chaque mois écoulé, jusqu'à la date de fin) */
+const curYM=()=>td().slice(0,7);
+const expAmt=(e,ym)=>{const s0=(e.date||'').slice(0,7);if(!s0)return 0;if(e.freq!=='Mensuelle'&&e.freq!=='Annuelle')return s0===ym?+e.amount||0:0;
+ if(e.freq==='Annuelle'&&ym.slice(5)!==s0.slice(5))return 0;
+ return ym>=s0&&ym<=curYM()&&(!e.end||ym<=e.end.slice(0,7))?+e.amount||0:0};
+const monthsBetween=(a,b)=>{if(!a||b<a)return 0;const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return(y2-y1)*12+m2-m1+1};
+const expTotal=e=>{if(e.freq!=='Mensuelle'&&e.freq!=='Annuelle')return +e.amount||0;const last=[curYM(),e.end?e.end.slice(0,7):'9999-12'].sort()[0];const n=monthsBetween((e.date||'').slice(0,7),last);
+ return(+e.amount||0)*(e.freq==='Annuelle'?(n>0?Math.floor((n-1)/12)+1:0):n)};
+const per=e=>e.freq==='Mensuelle'?'/mois':e.freq==='Annuelle'?'/an':'';
+const expMonth=ym=>sum(S.expenses,e=>expAmt(e,ym));
+const expYear=yr=>{let t=0;for(let m=1;m<=12;m++)t+=expMonth(yr+'-'+pad(m));return t};
+const cashIn=pre=>sum(PAY().filter(x=>x.paid&&(x.paidDate||'').startsWith(pre)),x=>x.amount);
+const expOf=pid=>S.expenses.filter(e=>e.projectId===pid);
+const projExp=pid=>sum(expOf(pid),expTotal);
+const pct=(a,b)=>b>0?Math.round(a/b*100)+'%':'—';
+const pst=p=>p.paid?'paid':p.skip?'skip':(p.due&&daysTo(p.due)<0?'late':'pending');
+const rel=n=>n===null?'':n<0?`en retard ${-n} j`:n===0?"aujourd'hui":n===1?'demain':`dans ${n} j`;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)};
+
+/* ---------- stockage ---------- */
+function saveLocal(){if(DB)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d)S={...S,...d,settings:{...S.settings,...(d.settings||{})}}}catch(e){}}
+function cloudErr(){toast('Échec de sauvegarde, réessaie')}
+function put(kind,rec){PC=null;const a=S[kind],i=a.findIndex(x=>x.id===rec.id);if(i<0)a.push(rec);else a[i]=rec;
+ if(DB)DB.doc(BASE+kind+'/'+rec.id).set(JSON.parse(JSON.stringify(rec))).catch(cloudErr);else saveLocal()}
+function del(kind,id){PC=null;S[kind]=S[kind].filter(x=>x.id!==id);if(DB)DB.doc(BASE+kind+'/'+id).delete().catch(cloudErr);else saveLocal()}
+function putSettings(){if(DB)DB.doc(BASE+'meta/settings').set({...S.settings}).catch(cloudErr);else saveLocal()}
+
+/* ---------- formulaires ---------- */
+const F=(k,l,t='text',o,w,g)=>({k,l,t,o,w,g});
+function form(fs,r){return fs.map(f=>{const v=r[f.k]??'',id='f_'+f.k;let c;
+ if(f.t==='select')c=`<select id="${id}" name="${f.k}">${f.o.map(x=>{const[val,lab]=Array.isArray(x)?x:[x,x];return`<option value="${esc(val)}"${String(val)===String(v)?' selected':''}>${esc(lab)}</option>`}).join('')}</select>`;
+ else if(f.t==='area')c=`<textarea id="${id}" name="${f.k}" rows="3">${esc(v)}</textarea>`;
+ else c=`<input id="${id}" name="${f.k}" type="${f.t}" value="${esc(v)}"${f.t==='number'?' inputmode="decimal" step="any" min="0"':''}${f.k==='name'||f.k==='label'?' required':''}>`;
+ return`<label class="${f.w?'half':''}" for="${id}"${f.g?` data-g="${f.g}"`:''}><span>${esc(f.l)}</span>${c}</label>`}).join('')}
+function read(fs,fm){const fd=new FormData(fm),o={};fs.forEach(f=>{let v=fd.get(f.k);if(f.t==='number')v=parseFloat(String(v).replace(',','.'))||0;else v=(v??'').toString().trim();o[f.k]=v});return o}
+
+const dlg=$('#dlg');
+function openSheet(title,html,bind){$('#dbody').innerHTML=`<div class="shh"><h3>${esc(title)}</h3><button class="ib" data-close aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${html}`;
+ if(!dlg.open)dlg.showModal();bind&&bind($('#dbody'))}
+function closeSheet(){dlg.open&&dlg.close();render()}
+dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-close]'))closeSheet()});
+function armDelete(btn,fn){btn.addEventListener('click',()=>{if(btn.dataset.arm){fn();closeSheet();toast('Supprimé')}else{btn.dataset.arm=1;btn.textContent='Confirmer la suppression';setTimeout(()=>{delete btn.dataset.arm;btn.textContent='Supprimer'},3000)}})}
+
+/* ---------- contacts ---------- */
+const CF=[F('name','Entreprise / nom'),F('person','Interlocuteur','text',0,1),F('phone','Téléphone','tel',0,1),F('email','E-mail','email'),
+ F('service','Service','select',SERV,1),F('source','Source','select',SRC,1),F('value','Valeur estimée','number',0,1),F('stage','Étape','select',STAGES.map(s=>s[0]),1),
+ F('nextAction','Prochaine action'),F('nextDate','Date de relance','date',0,1),F('notes','Notes','area')];
+function contactSheet(id,preset={}){const c=id?S.contacts.find(x=>x.id===id):{stage:'Nouveau',service:SERV[0],source:SRC[0],...preset};
+ const ph=(c.phone||'').replace(/[^\d+]/g,''),wa=ph.replace(/^\+/,'').replace(/^0/,'212');
+ const projs=id?S.projects.filter(p=>p.clientId===id):[];
+ openSheet(id?c.name:'Nouveau contact',`
+ ${id&&ph?`<p class="note contact">${esc(c.phone)} · <a href="tel:${esc(ph)}">Appeler</a> · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></p>`:''}
+ <form class="fm" id="fm">${form(CF,c)}
+ <div class="fmacts"><button class="btn" type="submit">Enregistrer</button>${id?'<button class="btn danger" type="button" id="del">Supprimer</button>':''}</div></form>
+ ${id?`<div class="pays"><h2>Projets (${projs.length})</h2><div class="list">${projs.map(projItem).join('')||'<p class="note">Aucun projet.</p>'}</div>
+ <div class="acts"><button class="btn pink" id="np">Créer un projet pour ce client</button></div></div>`:''}`,b=>{
+  b.querySelector('#fm').addEventListener('submit',e=>{e.preventDefault();const o=read(CF,e.target);const r={...c,...o,id:c.id||uid(),created:c.created||td()};
+   if(o.stage!==c.stage)r.stageDate=td();put('contacts',r);closeSheet();toast('Enregistré')});
+  const d=b.querySelector('#del');d&&armDelete(d,()=>del('contacts',id));
+  const np=b.querySelector('#np');np&&np.addEventListener('click',()=>projectSheet(null,{clientId:id,service:c.service,price:c.value,name:(c.service||'Projet')+' — '+c.name}))})}
+
+/* ---------- projets ---------- */
+const PF=()=>[F('name','Nom du projet'),F('clientId','Client','select',[['','— Choisir —'],...[...S.contacts].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[c.id,c.name])]),
+ F('billing','Type de contrat','select',[['Forfait','Forfait (avance + solde)'],['Mensuel','Contrat mensuel (récurrent)']]),
+ F('service','Service','select',SERV,1),F('status','Statut','select',PSTAT,1),
+ F('price','Prix total','number',0,1,'f'),F('advPct','Avance (%)','number',0,1,'f'),F('monthly','Montant mensuel','number',0,1,'m'),F('day','Jour d\'échéance (1-28)','number',0,1,'m'),
+ F('start','Début','date',0,1),F('deadline','Deadline','date',0,1,'f'),F('end','Fin du contrat (optionnel)','date',0,1,'m'),F('progress','Avancement (%)','number',0,1,'f'),F('notes','Notes','area')];
+function syncAuto(p){if(isRec(p))return;const ps=paysOf(p.id),adv=ps.find(x=>x.kind==='adv'),sol=ps.find(x=>x.kind==='sol');const pct=Math.min(100,Math.max(0,p.advPct||0));const a=Math.round((p.price||0)*pct/100);
+ if(adv&&!adv.paid)put('payments',{...adv,amount:a,label:`Avance ${pct}%`,due:p.start||adv.due});
+ const advAmt=adv?(adv.paid?adv.amount:a):0;
+ if(sol&&!sol.paid)put('payments',{...sol,amount:Math.max(0,(p.price||0)-advAmt),label:`Solde ${100-pct}%`,due:p.deadline||sol.due})}
+function projectSheet(id,preset={}){const p=id?proj(id):{status:'À démarrer',billing:'Forfait',advPct:50,start:td(),progress:0,day:5,service:SERV[0],...preset};const fs=PF();const rec=isRec(p);
+ const ps=id?paysOf(id).sort((a,b)=>rec?(b.due||'').localeCompare(a.due||''):(a.due||'').localeCompare(b.due||'')):[];const paid=id?paidOf(id):0;const val=id?projValue(p):0;
+ openSheet(id?p.name:'Nouveau projet',`<form class="fm" id="fm">${form(fs,p)}
+ <div class="fmacts"><button class="btn" type="submit">Enregistrer</button>${id?'<button class="btn danger" type="button" id="del">Supprimer</button>':''}</div></form>
+ ${id?`<div class="pays"><h2>${rec?'Mensualités · '+money(p.monthly)+'/mois · encaissé '+money(paid):'Paiements · '+money(paid)+' / '+money(p.price)}</h2>${ps.map(x=>{const s=pst(x);return`<div class="pr"><button class="item" style="background:none;padding:0" data-pay="${esc(x.id)}"><span class="t"><b>${esc(x.label)} · ${money(x.amount)}</b><small>${x.paid?'Encaissé le '+fdate(x.paidDate)+(x.method?' · '+esc(x.method):''):x.skip?'Annulé / offert':'Échéance '+fdate(x.due)+' · '+rel(daysTo(x.due))}</small></span></button>
+ ${x.skip?'':`<button class="btn sm ${x.paid?'ghost':s==='late'?'pink':''}" data-tog="${esc(x.id)}">${x.paid?'Annuler':'Encaissé'}</button>`}</div>`}).join('')||'<p class="note">Aucun paiement.</p>'}
+ <div class="acts"><button class="btn ghost" id="ap">Ajouter un paiement</button></div></div>
+ <div class="pays"><h2>Dépenses · ${money(projExp(id))}</h2>${expOf(id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(e=>`<div class="pr"><button class="item" style="background:none;padding:0" data-exp="${esc(e.id)}"><span class="t"><b>${esc(e.label)} · ${money(expTotal(e))}</b><small>${esc(e.category||'')} · ${fdate(e.date)}${per(e)?' · '+money(e.amount)+per(e):''}</small></span></button></div>`).join('')||'<p class="note">Aucune dépense sur ce projet.</p>'}
+ <div class="acts"><button class="btn ghost" id="ae">Ajouter une dépense</button></div>
+ <div class="kpis" style="margin-top:14px">${rec?`<div class="kpi"><b>${short(val)}</b><span>Facturé à date</span></div><div class="kpi"><b>${pct(paid-projExp(id),paid)}</b><span>Taux de marge</span></div>`:`<div class="kpi"><b>${short(p.price-projExp(id))}</b><span>Marge prévue</span></div><div class="kpi"><b>${pct(p.price-projExp(id),p.price)}</b><span>Taux de marge</span></div>`}<div class="kpi"><b style="color:${paid-projExp(id)<0?'var(--pink)':'inherit'}">${short(paid-projExp(id))}</b><span>Marge encaissée</span></div></div></div>`:`<p class="note">Forfait : l'avance et le solde sont créés automatiquement. Contrat mensuel : une échéance apparaît chaque mois, du début jusqu'à la fin du contrat (ou sans fin).</p>`}`,b=>{
+  const bs=b.querySelector('#f_billing'),grp=()=>b.querySelectorAll('label[data-g]').forEach(l=>l.hidden=l.dataset.g!==(bs.value==='Mensuel'?'m':'f'));bs.addEventListener('change',grp);grp();
+  b.querySelector('#fm').addEventListener('submit',e=>{e.preventDefault();const o=read(fs,e.target);o.progress=Math.min(100,Math.max(0,o.progress));if(o.billing==='Mensuel'){if(!o.monthly){toast('Indique le montant mensuel');return}o.day=Math.min(28,Math.max(1,Math.round(o.day)||1));if(o.status==='À démarrer'&&o.start<=td())o.status='En cours'}o.advPct=Math.min(100,Math.max(0,o.advPct));
+   if(o.status==='Livré')o.progress=100;const r={...p,...o,id:p.id||uid(),created:p.created||td()};put('projects',r);
+   if(!id&&!isRec(r)&&r.price>0){const a=Math.round(r.price*r.advPct/100);if(a>0)put('payments',{id:uid(),projectId:r.id,kind:'adv',label:`Avance ${r.advPct}%`,amount:a,due:r.start||td(),paid:false});
+    if(r.price-a>0)put('payments',{id:uid(),projectId:r.id,kind:'sol',label:`Solde ${100-r.advPct}%`,amount:r.price-a,due:r.deadline||'',paid:false})}
+   else if(id)syncAuto(r);
+   const c=S.contacts.find(x=>x.id===r.clientId);if(c&&c.stage!=='Gagné')put('contacts',{...c,stage:'Gagné',stageDate:td()});
+   closeSheet();toast('Projet enregistré')});
+  const d=b.querySelector('#del');d&&armDelete(d,()=>{S.payments.filter(x=>x.projectId===id).forEach(x=>del('payments',x.id));expOf(id).forEach(x=>put('expenses',{...x,projectId:''}));del('projects',id)});
+  b.querySelectorAll('[data-tog]').forEach(x=>x.addEventListener('click',()=>{togglePaid(x.dataset.tog);projectSheet(id)}));
+  b.querySelectorAll('[data-pay]').forEach(x=>x.addEventListener('click',()=>paymentSheet(x.dataset.pay)));
+  const ap=b.querySelector('#ap');ap&&ap.addEventListener('click',()=>paymentSheet(null,{projectId:id}));
+  b.querySelectorAll('[data-exp]').forEach(x=>x.addEventListener('click',()=>expenseSheet(x.dataset.exp,{},id)));
+  const ae=b.querySelector('#ae');ae&&ae.addEventListener('click',()=>expenseSheet(null,{projectId:id,category:'Freelance / sous-traitance'},id))})}
+
+/* ---------- dépenses ---------- */
+const EXF=()=>[F('label','Libellé'),F('amount','Montant','number',0,1),F('date','Date','date',0,1),F('category','Catégorie','select',ECAT),
+ F('projectId','Rattachée à','select',[['','Frais généraux (agence)'],...S.projects.map(p=>[p.id,p.name])]),
+ F('freq','Fréquence','select',['Ponctuelle','Mensuelle','Annuelle'],1),F('end','Fin (si récurrente)','date',0,1),F('method','Moyen de paiement','select',METH,1),F('note','Note','text',0,1)];
+function expenseSheet(id,preset={},back){const e=id?S.expenses.find(x=>x.id===id):{date:td(),freq:'Ponctuelle',category:ECAT[2],method:'Carte',projectId:'',...preset};const fs=EXF();
+ const done=()=>{if(back){dlg.close();projectSheet(back)}else closeSheet()};
+ openSheet(id?e.label:'Nouvelle dépense',`<form class="fm" id="fm">${form(fs,e)}
+ <p class="note" style="grid-column:span 2;margin:0">Mensuelle (abonnement, loyer) : comptée chaque mois. Annuelle (nom de domaine, hébergement payé à l'année) : comptée chaque année à la date anniversaire. Jusqu'à la date de fin si tu en mets une.</p>
+ <div class="fmacts"><button class="btn" type="submit">Enregistrer</button>${id?'<button class="btn danger" type="button" id="del">Supprimer</button>':''}</div></form>`,b=>{
+  b.querySelector('#fm').addEventListener('submit',ev=>{ev.preventDefault();const o=read(fs,ev.target);if(!o.amount){toast('Indique un montant');return}if(o.freq==='Ponctuelle')o.end='';
+   put('expenses',{...e,...o,id:e.id||uid()});done();toast('Dépense enregistrée')});
+  const d=b.querySelector('#del');d&&armDelete(d,()=>del('expenses',id))})}
+
+/* ---------- paiements ---------- */
+const PYF=()=>[F('projectId','Projet','select',[['','— Choisir —'],...S.projects.map(p=>[p.id,p.name+' · '+cname(p.clientId)])]),F('label','Libellé'),
+ F('amount','Montant','number',0,1),F('due','Échéance','date',0,1),F('paid','Statut','select',[['0','En attente'],['1','Encaissé'],['2','Annulé / offert']],1),F('paidDate','Date d\'encaissement','date',0,1),
+ F('method','Moyen de paiement','select',METH,1),F('note','Note','text',0,1)];
+const real=x=>{const r={...x};if(r.virtual){r.id=uid();delete r.virtual}return r};
+function togglePaid(id){const x=PAY().find(p=>p.id===id);if(!x)return;put('payments',x.paid?{...x,paid:false,paidDate:''}:{...real(x),paid:true,skip:false,paidDate:td(),method:x.method||'Virement'});toast(x.paid?'Marqué non encaissé':'Encaissé')}
+function paymentSheet(id,preset={}){const x=id?PAY().find(p=>p.id===id):{label:'Paiement',due:td(),method:'Virement',...preset};const fs=PYF();
+ openSheet(id?x.label:'Nouveau paiement',`<form class="fm" id="fm">${form(fs,{...x,paid:x.paid?'1':x.skip?'2':'0'})}
+ <div class="fmacts"><button class="btn" type="submit">Enregistrer</button>${id&&!x.virtual?'<button class="btn danger" type="button" id="del">Supprimer</button>':''}</div></form>${x.kind==='rec'?'<p class="note">Mensualité de contrat. « Annulé / offert » la retire des montants à encaisser.</p>':''}`,b=>{
+  b.querySelector('#fm').addEventListener('submit',e=>{e.preventDefault();const o=read(fs,e.target);if(!o.projectId){toast('Choisis un projet');return}
+   o.skip=o.paid==='2';o.paid=o.paid==='1';if(o.paid&&!o.paidDate)o.paidDate=td();if(!o.paid)o.paidDate='';put('payments',{kind:'x',...real(x),...o,id:x.virtual?uid():x.id||uid()});
+   const back=o.projectId;dlg.close();projectSheet(back);toast('Paiement enregistré')});
+  const d=b.querySelector('#del');d&&armDelete(d,()=>del('payments',id))})}
+
+/* ---------- éléments de liste ---------- */
+function contactItem(c){const n=daysTo(c.nextDate);const pr=STAGES.find(s=>s[0]===c.stage)?.[1]??0;
+ return`<button class="item" data-c="${esc(c.id)}"><div class="top"><strong>${esc(c.name)}</strong><span class="amt">${c.value?money(c.value):''}</span></div>
+ <div class="sub"><span>${esc(c.service||'')}${c.person?' · '+esc(c.person):''}</span>${OPEN.includes(c.stage)&&c.value?`<span>${pr}% · ${money(c.value*pr/100)}</span>`:''}</div>
+ ${c.nextAction||c.nextDate?`<div class="sub"><span class="tag ${n!==null&&n<=0&&OPEN.includes(c.stage)?'late':'dim'}">${esc(c.nextAction||'Relance')}${c.nextDate?' · '+fdate(c.nextDate):''}</span></div>`:''}</button>`}
+function projItem(p){const paid=paidOf(p.id),act=ACTIVE.includes(p.status);
+ if(isRec(p)){const ps=paysOf(p.id).filter(x=>!x.skip&&x.due<=td()),np=paysOf(p.id).filter(x=>!x.paid&&!x.skip).sort((a,b)=>a.due.localeCompare(b.due))[0];const ok=ps.filter(x=>x.paid).length;const nn=np?daysTo(np.due):null;
+  return`<button class="item" data-p="${esc(p.id)}"><div class="top"><strong>${esc(p.name)}</strong><span class="amt">${money(p.monthly)}/mois</span></div>
+  <div class="sub"><span>${esc(cname(p.clientId))}</span><span class="tag ok">Mensuel</span>${p.status!=='En cours'?`<span class="tag dim">${esc(p.status)}</span>`:''}${np?`<span class="tag ${nn<0?'late':nn<=7?'':'dim'}">${nn<0?'Impayé · '+rel(nn):'Prochaine : '+fdate(np.due)}</span>`:''}${p.end?`<span class="tag dim">Fin ${fdate(p.end)}</span>`:''}</div>
+  <div class="bars2"><div><span>Mois payés</span><span class="bar pay"><i style="width:${ps.length?ok/ps.length*100:0}%"></i></span><span>${ok}/${ps.length}</span></div></div></button>`}
+ const n=daysTo(p.deadline),pp=p.price?Math.min(100,paid/p.price*100):0;
+ return`<button class="item" data-p="${esc(p.id)}"><div class="top"><strong>${esc(p.name)}</strong><span class="amt">${money(p.price)}</span></div>
+ <div class="sub"><span>${esc(cname(p.clientId))}</span><span class="tag ${p.status==='Livré'?'ok':'dim'}">${esc(p.status)}</span>${p.price&&S.expenses.some(e=>e.projectId===p.id)?`<span class="tag dim">Marge ${pct(p.price-projExp(p.id),p.price)}</span>`:''}${act&&p.deadline?`<span class="tag ${n<0?'late':n<=7?'':'dim'}">${n<0?'Deadline dépassée '+(-n)+' j':'Deadline '+fdate(p.deadline)+' · '+rel(n)}</span>`:''}</div>
+ <div class="bars2"><div><span>Avancement</span><span class="bar"><i style="width:${p.progress||0}%"></i></span><span>${Math.round(p.progress||0)}%</span></div>
+ <div><span>Encaissé</span><span class="bar pay"><i style="width:${pp}%"></i></span><span>${Math.round(pp)}%</span></div></div></button>`}
+function payItem(x){const p=proj(x.projectId),s=pst(x),n=daysTo(x.due);
+ return`<div class="item" style="display:flex;gap:10px;align-items:center"><button class="pbtn" data-pay="${esc(x.id)}"><div class="top"><strong>${esc(p?p.name:'—')}</strong><span class="amt">${money(x.amount)}</span></div>
+ <div class="sub"><span>${esc(x.label)} · ${esc(p?cname(p.clientId):'')}</span>${x.paid?`<span class="tag ok">Encaissé ${fdate(x.paidDate)}</span>`:`<span class="tag ${s==='late'?'late':'dim'}">${x.due?fdate(x.due)+' · '+rel(n):'Sans échéance'}</span>`}</div></button>
+ ${x.paid?'':`<button class="btn sm ${s==='late'?'pink':''}" data-tog="${esc(x.id)}">Encaissé</button>`}</div>`}
+
+function expItem(e){const p=proj(e.projectId);
+ return`<button class="item" data-exp="${esc(e.id)}"><div class="top"><strong>${esc(e.label)}</strong><span class="amt">${money(e.amount)}${per(e)}</span></div>
+ <div class="sub"><span>${esc(e.category||'')} · ${p?esc(p.name):'Frais généraux'}</span><span class="tag dim">${fdate(e.date)}${per(e)?(e.end?' → '+fdate(e.end):' · en cours'):''}</span></div></button>`}
+
+/* ---------- vues ---------- */
+function vAccueil(){
+ const ym=td().slice(0,7),yr=td().slice(0,4);
+ const pend=PAY().filter(x=>!x.paid&&!x.skip&&proj(x.projectId)?.status!=='Annulé'),late=pend.filter(x=>pst(x)==='late');
+ const cashM=cashIn(ym);const mrr=sum(S.projects,mrrOf);
+ const cashY=cashIn(yr);
+ const openC=S.contacts.filter(c=>OPEN.includes(c.stage));const pipeW=sum(openC,c=>c.value*(STAGES.find(s=>s[0]===c.stage)[1])/100);
+ const act=S.projects.filter(p=>ACTIVE.includes(p.status));
+ const todo=[];
+ pend.forEach(x=>{const n=daysTo(x.due);const p=proj(x.projectId);if(n!==null&&n<=7)todo.push({n,html:`<button class="item" data-p="${esc(x.projectId)}"><div class="top"><strong>${n<0?'Relancer':'Encaisser'} : ${esc(x.label)}</strong><span class="amt">${money(x.amount)}</span></div><div class="sub"><span>${esc(p?.name)} · ${esc(cname(p?.clientId))}</span><span class="tag ${n<0?'late':''}">${rel(n)}</span></div></button>`})});
+ S.projects.filter(p=>!isRec(p)&&p.status==='Livré'&&p.price-paidOf(p.id)>0&&!pend.some(x=>x.projectId===p.id&&daysTo(x.due)!==null&&daysTo(x.due)<=7)).forEach(p=>todo.push({n:-1,html:`<button class="item" data-p="${esc(p.id)}"><div class="top"><strong>Solde à réclamer</strong><span class="amt">${money(p.price-paidOf(p.id))}</span></div><div class="sub"><span>${esc(p.name)} · livré</span></div></button>`}));
+ act.filter(p=>!isRec(p)).forEach(p=>{const n=daysTo(p.deadline);if(n!==null&&n<=7)todo.push({n,html:`<button class="item" data-p="${esc(p.id)}"><div class="top"><strong>Deadline : ${esc(p.name)}</strong><span class="amt">${Math.round(p.progress||0)}%</span></div><div class="sub"><span>${esc(cname(p.clientId))}</span><span class="tag ${n<0?'late':''}">${rel(n)}</span></div></button>`})});
+ openC.forEach(c=>{const n=daysTo(c.nextDate);if(n!==null&&n<=1)todo.push({n,html:`<button class="item" data-c="${esc(c.id)}"><div class="top"><strong>${esc(c.nextAction||'Relancer')} : ${esc(c.name)}</strong><span class="amt">${c.value?money(c.value):''}</span></div><div class="sub"><span>${esc(c.stage)}</span><span class="tag ${n<0?'late':''}">${rel(n)}</span></div></button>`})});
+ S.expenses.filter(e=>e.freq==='Annuelle'&&e.date).forEach(e=>{const d=pd(e.date),t=pd(td());d.setFullYear(t.getFullYear());if(d<t)d.setFullYear(t.getFullYear()+1);const nx=ymd(d);
+  if(e.end&&nx>e.end)return;const n=daysTo(nx);if(n<=14)todo.push({n,html:`<button class="item" data-exp="${esc(e.id)}"><div class="top"><strong>Renouvellement : ${esc(e.label)}</strong><span class="amt">${money(e.amount)}</span></div><div class="sub"><span>${esc(e.category||'')}${proj(e.projectId)?' · '+esc(proj(e.projectId).name):''}</span><span class="tag">${rel(n)}</span></div></button>`})});
+ todo.sort((a,b)=>a.n-b.n);
+ const empty=!S.contacts.length&&!S.projects.length;
+ return`${banner()}${backupBanner()}<section class="hero"><div class="lab">À encaisser</div><div class="big">${money(sum(pend,x=>x.amount))}</div>
+ <div class="row">${late.length?`<span class="pill late">${money(sum(late,x=>x.amount))} en retard</span>`:'<span class="pill">Aucun retard</span>'}<span class="pill">${pend.length} paiement${pend.length>1?'s':''} en attente</span></div></section>
+ <div class="kpis"><div class="kpi"><b style="color:${cashM-expMonth(ym)<0?'var(--pink)':'inherit'}">${short(cashM-expMonth(ym))}</b><span>Marge ce mois</span></div><div class="kpi"><b>${short(mrr)}</b><span>Récurrent / mois</span></div><div class="kpi"><b>${short(pipeW)}</b><span>Pipeline pondéré</span></div></div>
+ ${empty?`<h2>Pour commencer</h2><div class="empty">Ajoute ton premier prospect avec le bouton +, ou charge un exemple pour voir l'app en action.<div class="acts" style="justify-content:center"><button class="btn" id="demo">Charger un exemple</button></div></div>`:''}
+ <h2>À faire cette semaine</h2><div class="list">${todo.map(t=>t.html).join('')||'<div class="empty">Rien d\'urgent. Bon moment pour prospecter.</div>'}</div>
+ <h2>Cette année</h2><div class="kpis"><div class="kpi"><b>${short(cashY)}</b><span>Encaissé ${yr}</span></div><div class="kpi"><b>${short(cashY-expYear(yr))}</b><span>Marge · ${pct(cashY-expYear(yr),cashY)}</span></div><div class="kpi"><b>${winRate()}</b><span>Taux de conversion</span></div></div>`}
+function winRate(){const w=S.contacts.filter(c=>c.stage==='Gagné').length,l=S.contacts.filter(c=>c.stage==='Perdu').length;return w+l?Math.round(w/(w+l)*100)+'%':'—'}
+function vPipeline(){const cs=S.contacts.filter(c=>c.stage===UI.stage).sort((a,b)=>(a.nextDate||'9').localeCompare(b.nextDate||'9'));
+ const st=STAGES.filter(s=>s[0]!=='Gagné');const pr=STAGES.find(s=>s[0]===UI.stage)[1];
+ const tot=sum(S.contacts.filter(c=>OPEN.includes(c.stage)),c=>c.value);
+ return`${banner()}<div class="seg">${st.map(([s])=>`<button class="${s===UI.stage?'on':''}" data-stage="${s}">${s}<em>${S.contacts.filter(c=>c.stage===s).length}</em></button>`).join('')}</div>
+ <div class="sum"><span>Étape : <b>${money(sum(cs,c=>c.value))}</b>${OPEN.includes(UI.stage)?` · proba ${pr}%`:''}</span><span>Pipeline : <b>${short(tot)}</b></span></div>
+ <div class="list">${cs.map(c=>contactItem(c)+(OPEN.includes(c.stage)?`<div class="acts" style="margin:-4px 0 6px"><button class="btn sm ghost" data-mv="${esc(c.id)}" data-d="-1"${c.stage==='Nouveau'?' disabled':''}>Reculer</button><button class="btn sm" data-mv="${esc(c.id)}" data-d="1">${c.stage==='Négociation'?'Gagné':'Avancer'}</button><button class="btn sm ghost" data-lost="${esc(c.id)}">Perdu</button></div>`:'')).join('')||'<div class="empty">Aucun contact à cette étape.</div>'}</div>`}
+function vClients(){const q=UI.cf.toLowerCase();const cs=S.contacts.filter(c=>c.stage==='Gagné'&&(!q||(c.name+' '+(c.person||'')).toLowerCase().includes(q))).sort((a,b)=>a.name.localeCompare(b.name));
+ return`${banner()}<input type="search" id="cq" placeholder="Rechercher un client" value="${esc(UI.cf)}" style="margin-bottom:12px">
+ <div class="list">${cs.map(c=>{const ps=S.projects.filter(p=>p.clientId===c.id),ca=sum(ps,projValue),pd=sum(ps,p=>paidOf(p.id));
+ return`<button class="item" data-c="${esc(c.id)}"><div class="top"><strong>${esc(c.name)}</strong><span class="amt">${money(ca)}</span></div><div class="sub"><span>${esc(c.person||c.service||'')}</span><span>${ps.length} projet${ps.length>1?'s':''}</span>${ca-pd>0?`<span class="tag">reste ${money(ca-pd)}</span>`:ps.length?'<span class="tag ok">soldé</span>':''}</div></button>`}).join('')||'<div class="empty">Les prospects passés en « Gagné » apparaissent ici.</div>'}</div>`}
+function vProjets(){const fl={actifs:p=>ACTIVE.includes(p.status),mensuels:p=>isRec(p)&&p.status!=='Annulé',livres:p=>p.status==='Livré',tous:()=>true};
+ const ps=S.projects.filter(fl[UI.pf]).sort((a,b)=>(a.deadline||'9').localeCompare(b.deadline||'9'));
+ return`${banner()}<div class="seg">${[['actifs','En cours'],['mensuels','Mensuels'],['livres','Livrés'],['tous','Tous']].map(([k,l])=>`<button class="${k===UI.pf?'on':''}" data-pf="${k}">${l}<em>${S.projects.filter(fl[k]).length}</em></button>`).join('')}</div>
+ <div class="sum"><span>Facturé : <b>${money(sum(ps,projValue))}</b></span><span>Reste : <b>${money(sum(ps,p=>projValue(p)-paidOf(p.id)))}</b></span></div>
+ <div class="list">${ps.map(projItem).join('')||'<div class="empty">Aucun projet ici.</div>'}</div>`}
+function vFinance(){const now=new Date(),ms=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push(ymd(d).slice(0,7))}
+ const inc=ms.map(cashIn),out=ms.map(expMonth);const mx=Math.max(1,...inc,...out);const yr=td().slice(0,4),iy=cashIn(yr),ey=expYear(yr);
+ const live=PAY().filter(x=>proj(x.projectId)?.status!=='Annulé'&&!x.skip);const mrr=sum(S.projects,mrrOf),nrec=S.projects.filter(p=>mrrOf(p)>0).length;
+ const g={retard:live.filter(x=>pst(x)==='late'),avenir:live.filter(x=>pst(x)==='pending'),encaisse:live.filter(x=>x.paid),depenses:S.expenses};
+ const m5=inc[5]-out[5];
+ let body;
+ if(UI.ff==='depenses'){const ex=[...S.expenses].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const cats=ECAT.map(c=>[c,sum(S.expenses.filter(e=>e.category===c),e=>{let t=0;for(let m=1;m<=12;m++)t+=expAmt(e,yr+'-'+pad(m));return t})]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);const cm=Math.max(1,...cats.map(x=>x[1]));
+  const rec=sum(S.expenses.filter(e=>(e.freq==='Mensuelle'||e.freq==='Annuelle')&&(!e.end||e.end.slice(0,7)>=curYM())),e=>e.freq==='Annuelle'?e.amount/12:e.amount);
+  body=`<div class="sum"><span>Dépenses ${yr} : <b>${money(ey)}</b></span><span>Charges fixes : <b>${short(rec)}/mois</b></span></div>
+  ${cats.length?`<div class="item" style="margin-bottom:10px">${cats.map(([c,v])=>`<div style="margin:4px 0 10px"><div class="top" style="font-size:14px"><span>${esc(c)}</span><span class="amt">${money(v)}</span></div><div class="bar pay" style="margin-top:5px"><i style="width:${v/cm*100}%"></i></div></div>`).join('')}</div>`:''}
+  <div class="list">${ex.map(expItem).join('')||'<div class="empty">Aucune dépense. Ajoute tes freelances, outils, pub et frais fixes pour voir ta vraie marge.</div>'}</div>`}
+ else{const list=[...g[UI.ff]].sort((a,b)=>UI.ff==='encaisse'?(b.paidDate||'').localeCompare(a.paidDate||''):(a.due||'9').localeCompare(b.due||'9'));
+  body=`<div class="sum"><span>Total : <b>${money(sum(list,x=>x.amount))}</b></span></div><div class="list">${list.map(payItem).join('')||'<div class="empty">Rien ici.</div>'}</div>`}
+ return`${banner()}<div class="kpis"><div class="kpi"><b>${short(inc[5])}</b><span>Encaissé ce mois</span></div><div class="kpi"><b>${short(out[5])}</b><span>Dépensé ce mois</span></div><div class="kpi"><b style="color:${m5<0?'var(--pink)':'var(--sky)'}">${short(m5)}</b><span>Marge · ${pct(m5,inc[5])}</span></div></div>
+ <div class="kpis"><div class="kpi"><b>${short(sum(g.avenir,x=>x.amount)+sum(g.retard,x=>x.amount))}</b><span>À encaisser</span></div><div class="kpi"><b style="color:${g.retard.length?'var(--pink)':'inherit'}">${short(sum(g.retard,x=>x.amount))}</b><span>En retard</span></div><div class="kpi"><b>${short(iy-ey)}</b><span>Marge ${yr} · ${pct(iy-ey,iy)}</span></div></div>
+ ${mrr?`<div class="sum" style="margin-top:12px"><span>Revenu récurrent : <b>${money(mrr)}/mois</b></span><span>${nrec} contrat${nrec>1?'s':''} · <b>${short(mrr*12)}/an</b></span></div>`:''}
+ <h2>Encaissé <span style="color:var(--sky)">■</span> et dépensé <span style="color:var(--pink)">■</span>, 6 derniers mois</h2>
+ <div class="chart">${ms.map((m,i)=>{const mg=inc[i]-out[i];return`<div><b style="color:${mg<0?'var(--pink)':'inherit'}">${inc[i]||out[i]?short(mg):''}</b><span class="bb"><i style="height:${inc[i]/mx*100}%"></i><i class="ex" style="height:${out[i]/mx*100}%"></i></span>${pd(m+'-01').toLocaleDateString('fr-FR',{month:'short'})}</div>`}).join('')}</div>
+ <p class="note">Le chiffre au-dessus de chaque mois est la marge : encaissé moins dépensé.</p>
+ <h2>Mouvements</h2><div class="seg">${[['retard','En retard'],['avenir','À venir'],['encaisse','Encaissés'],['depenses','Dépenses']].map(([k,l])=>`<button class="${k===UI.ff?'on':''}" data-ff="${k}">${l}<em>${g[k].length}</em></button>`).join('')}</div>
+ ${body}`}
+function banner(){return MODE==='local-fallback'?'<div class="banner">Synchronisation indisponible : les données sont gardées sur cet appareil uniquement.</div>':''}
+const VIEWS={accueil:vAccueil,pipeline:vPipeline,clients:vClients,projets:vProjets,finance:vFinance};
+
+/* ---------- sauvegarde ---------- */
+const backupJSON=()=>JSON.stringify({app:'altora',v:1,exported:td(),contacts:S.contacts,projects:S.projects,payments:S.payments,expenses:S.expenses,settings:S.settings});
+function markBackup(){S.settings.lastBackup=td();putSettings()}
+async function shareBackup(){const name='altora-sauvegarde-'+td()+'.json',txt=backupJSON();
+ try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sauvegarde Altora Digital'});markBackup();toast('Sauvegarde partagée');return true}}catch(e){if(e&&e.name==='AbortError')return false}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();markBackup();toast('Sauvegarde téléchargée');return true}catch(e){toast('Utilise « Copier la sauvegarde »');return false}}
+function backupBanner(){if(MODE==='cloud')return'';const n=S.contacts.length+S.projects.length;if(!n)return'';const lb=S.settings.lastBackup,d=lb?-daysTo(lb):null;
+ if(d!==null&&d<7)return'';return`<div class="banner" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>${d===null?'Aucune sauvegarde pour l\'instant.':'Dernière sauvegarde il y a '+d+' jours.'} Tes données ne sont que sur ce téléphone.</span><button class="btn sm pink" id="bk">Sauvegarder</button></div>`}
+
+/* ---------- réglages ---------- */
+function settingsSheet(){const cnt=KINDS.reduce((t,k)=>t+S[k].length,0);
+ openSheet('Réglages',`<form class="fm" id="fm"><label class="half"><span>Devise</span><input name="cur" value="${esc(S.settings.cur||'MAD')}"></label><div class="fmacts" style="align-items:end"><button class="btn" type="submit">Enregistrer</button></div></form>
+ <h2>Sauvegarde</h2><p class="note">${cnt} éléments · ${MODE==='cloud'?'synchronisés avec ton compte Claude':'stockés sur cet appareil'}. ${MODE==='cloud'?'':'Dernière sauvegarde : '+(S.settings.lastBackup?fdate(S.settings.lastBackup):'jamais')+'. '}Envoie-toi le fichier (WhatsApp, e-mail, Fichiers, Drive) au moins une fois par semaine.</p>
+ <div class="acts"><button class="btn ghost" id="cp">Copier la sauvegarde</button><button class="btn ghost" id="dl">Envoyer / enregistrer le fichier</button></div>
+ <h2>Restaurer</h2><p class="note">Remplace toutes les données actuelles.</p>
+ <textarea id="imp" rows="3" placeholder="Colle ici une sauvegarde JSON"></textarea>
+ <div class="acts"><button class="btn ghost" id="ib">Restaurer le texte collé</button><label class="btn ghost" style="display:inline-grid;place-items:center">Choisir un fichier<input type="file" id="if" accept=".json,application/json" hidden></label></div>
+ <h2>Zone sensible</h2><div class="acts"><button class="btn danger" id="del">Supprimer</button></div><p class="note">Efface tous les contacts, projets, paiements et dépenses.</p>`,b=>{
+  b.querySelector('#fm').addEventListener('submit',e=>{e.preventDefault();S.settings.cur=new FormData(e.target).get('cur').trim()||'MAD';putSettings();closeSheet();toast('Enregistré')});
+  const json=backupJSON;
+  b.querySelector('#cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(json());markBackup();toast('Copié')}catch(e){$('#imp').value=json();$('#imp').select();toast('Sélectionné, copie-le')}});
+  b.querySelector('#dl').addEventListener('click',()=>shareBackup());
+  b.querySelector('#ib').addEventListener('click',()=>restore($('#imp').value));
+  b.querySelector('#if').addEventListener('change',e=>{const f=e.target.files[0];f&&f.text().then(restore)});
+  armDelete(b.querySelector('#del'),()=>replaceAll({contacts:[],projects:[],payments:[]}))})}
+async function restore(txt){let d;try{d=JSON.parse(txt)}catch(e){toast('Sauvegarde illisible');return}
+ if(!['contacts','projects','payments'].every(k=>Array.isArray(d[k]))){toast('Format non reconnu');return}if(!Array.isArray(d.expenses))d.expenses=[];
+ await replaceAll(d);if(d.settings){S.settings={...S.settings,...d.settings};putSettings()}closeSheet();toast('Données restaurées')}
+async function replaceAll(d){const old={};KINDS.forEach(k=>old[k]=S[k].map(x=>x.id));KINDS.forEach(k=>S[k]=[]);PC=null;
+ if(DB){for(const k of KINDS){for(const id of old[k])await DB.doc(BASE+k+'/'+id).delete().catch(()=>{});for(const r of d[k]||[])if(r&&r.id){S[k].push(r);await DB.doc(BASE+k+'/'+r.id).set(r).catch(cloudErr)}}}
+ else{KINDS.forEach(k=>S[k]=(d[k]||[]).filter(r=>r&&r.id));saveLocal()}render()}
+function demo(){const c=(name,person,service,source,value,stage,nextAction,nd)=>({id:uid(),name,person,service,source,value,stage,nextAction,nextDate:nd===null?'':addD(nd),phone:'',email:'',notes:'',created:addD(-20)});
+ const cs=[c('Atlas Immobilier','Karim B.','Site web','Recommandation',25000,'Gagné','',null),c('Café Nomade','Salma R.','Branding','Instagram',12000,'Gagné','',null),
+ c('Riad Zitoun','Youssef A.','E-commerce','LinkedIn',38000,'Proposition','Relancer la proposition',0),c('Clinique Dentaire Anfa','Dr Lina M.','Social media','Prospection',9000,'Qualifié','Envoyer le devis',2),
+ c('Studio Kinetic','Omar T.','Site web','Site web',18000,'Négociation','Appel de closing',-1),c('Boulangerie Dorée','Imane K.','Publicité','Instagram',6000,'Nouveau','Premier appel',3)];
+ const p1={id:uid(),name:'Site vitrine — Atlas Immobilier',clientId:cs[0].id,service:'Site web',status:'En cours',price:25000,advPct:50,start:addD(-18),deadline:addD(5),progress:70,notes:'',created:addD(-18)};
+ const p2={id:uid(),name:'Identité visuelle — Café Nomade',clientId:cs[1].id,service:'Branding',status:'Livré',price:12000,advPct:50,start:addD(-40),deadline:addD(-4),progress:100,notes:'',created:addD(-40)};
+ const p3={id:uid(),name:'Refonte e-shop — Atlas Immobilier',clientId:cs[0].id,service:'E-commerce',status:'À démarrer',price:30000,advPct:40,start:addD(-2),deadline:addD(40),progress:0,notes:'',created:addD(-3)};
+ const pay=(p,kind,label,amount,due,paidDate)=>({id:uid(),projectId:p.id,kind,label,amount,due,paid:!!paidDate,paidDate:paidDate||'',method:paidDate?'Virement':''});
+ const ps=[pay(p1,'adv','Avance 50%',12500,p1.start,addD(-17)),pay(p1,'sol','Solde 50%',12500,p1.deadline),pay(p2,'adv','Avance 50%',6000,p2.start,addD(-39)),pay(p2,'sol','Solde 50%',6000,p2.deadline),pay(p3,'adv','Avance 40%',12000,p3.start),pay(p3,'sol','Solde 60%',18000,p3.deadline)];
+ const cs7=c('Fitness Lab','Mehdi S.','Social media','Recommandation',4500,'Gagné','',null);cs.push(cs7);
+ const p4={id:uid(),name:'Social media + Ads — Fitness Lab',clientId:cs7.id,billing:'Mensuel',service:'Social media',status:'En cours',monthly:4500,day:5,start:addD(-75),end:'',price:0,advPct:0,progress:0,notes:'',created:addD(-75)};
+ occs(p4).filter(o=>o.due<addD(-20)).forEach(o=>ps.push({id:uid(),projectId:p4.id,kind:'rec',occ:o.ym,label:'Mensualité '+mlabel(o.ym),amount:4500,due:o.due,paid:true,paidDate:o.due,method:'Virement'}));
+ const ex=(label,amount,date,category,projectId,freq)=>({id:uid(),label,amount,date,category,projectId:projectId||'',freq:freq||'Ponctuelle',end:'',method:'Carte',note:''});
+ const es=[ex('Développeur freelance',6000,addD(-10),'Freelance / sous-traitance',p1.id),ex('Nom de domaine atlas-immo.ma',250,addD(-16),'Nom de domaine',p1.id,'Annuelle'),ex('Hébergement site Atlas',1200,addD(-16),'Hébergement',p1.id,'Annuelle'),ex('Illustrateur',2500,addD(-30),'Freelance / sous-traitance',p2.id),
+ ex('Figma + Adobe',650,addD(-60),'Outils & abonnements','','Mensuelle'),ex('Serveur VPS agence',300,addD(-60),'Hébergement','','Mensuelle'),ex('Monteur vidéo freelance',1200,addD(-75),'Freelance / sous-traitance',p4.id,'Mensuelle')];
+ replaceAll({contacts:cs,projects:[p1,p2,p3,p4],payments:ps,expenses:es});toast('Exemple chargé')}
+
+/* ---------- rendu & navigation ---------- */
+let tab='accueil';
+function render(){PC=null;tab=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'accueil';
+ const t=$('#ttl');t.firstChild.textContent=TITLES[tab];$('#sttl').textContent=tab==='accueil'?new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'Altora Digital';
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
+ const ae=document.activeElement?.id;$('#app').innerHTML=VIEWS[tab]();
+ if(ae==='cq'){const q=$('#cq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+$('#app').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.tog){togglePaid(d.tog);render()}
+ else if(d.c)contactSheet(d.c);else if(d.p)projectSheet(d.p);else if(d.pay)paymentSheet(d.pay);else if(d.exp)expenseSheet(d.exp);
+ else if(d.stage){UI.stage=d.stage;render()}else if(d.pf){UI.pf=d.pf;render()}else if(d.ff){UI.ff=d.ff;render()}
+ else if(d.mv){const c=S.contacts.find(x=>x.id===d.mv);const i=STAGES.findIndex(s=>s[0]===c.stage)+(+d.d);if(i<0)return;const ns=STAGES[i][0];put('contacts',{...c,stage:ns,stageDate:td()});
+  toast(ns==='Gagné'?'Gagné ! Crée le projet depuis sa fiche':'Déplacé vers '+ns);render()}
+ else if(d.lost){const c=S.contacts.find(x=>x.id===d.lost);put('contacts',{...c,stage:'Perdu',stageDate:td()});toast('Marqué perdu');render()}
+ else if(t.id==='demo')demo();else if(t.id==='bk')shareBackup().then(render)});
+$('#app').addEventListener('input',e=>{if(e.target.id==='cq'){UI.cf=e.target.value;render()}});
+$('#cfg').addEventListener('click',settingsSheet);
+$('#fab').addEventListener('click',()=>{
+ if(tab==='pipeline')return contactSheet(null,{stage:OPEN.includes(UI.stage)?UI.stage:'Nouveau'});
+ if(tab==='clients')return contactSheet(null,{stage:'Gagné'});
+ if(tab==='projets')return projectSheet(null);
+ if(tab==='finance'&&UI.ff==='depenses')return expenseSheet(null);
+ openSheet('Ajouter',`<div class="list"><button class="item" data-a="c"><div class="top"><strong>Prospect</strong></div><div class="sub">Nouveau contact dans le pipeline</div></button>
+ <button class="item" data-a="p"><div class="top"><strong>Projet</strong></div><div class="sub">Forfait ou contrat mensuel récurrent</div></button>
+ <button class="item" data-a="y"><div class="top"><strong>Paiement</strong></div><div class="sub">Encaissement lié à un projet</div></button>
+ <button class="item" data-a="e"><div class="top"><strong>Dépense</strong></div><div class="sub">Freelance, outil, pub, frais fixes</div></button></div>`,b=>b.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;
+  if(a==='c')contactSheet(null);else if(a==='p')projectSheet(null);else if(a==='y')S.projects.length?paymentSheet(null):toast('Crée d\'abord un projet');else if(a==='e')expenseSheet(null)}))});
+
+/* ---------- démarrage ---------- */
+function ready(){$('#ld').remove();render()}
+const inClaude=!!(window.claude&&window.claude.use);
+if(!inClaude){loadLocal();ready();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
+else{let done=false;const fall=()=>{if(done)return;done=true;MODE='local-fallback';loadLocal();ready()};const tm=setTimeout(fall,10000);
+ (async()=>{try{const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return fall();
+  const id=await user.id();const base='data/users/'+id+'/lists/';
+  const snaps=await Promise.all(KINDS.map(k=>db.collection(base+k).get()));const st=await db.doc(base+'meta/settings').get();
+  if(done)return;clearTimeout(tm);done=true;
+  KINDS.forEach((k,i)=>S[k]=snaps[i].docs.map(d=>({...d.data()})));if(st.exists)S.settings={...S.settings,...st.data()};
+  DB=db;BASE=base;MODE='cloud';ready()}catch(e){clearTimeout(tm);fall()}})()}
+}
+</script>
+</body>
+</html>
