@@ -181,8 +181,10 @@ function occs(p){const out=[];if(!isRec(p)||!p.start||!p.monthly)return out;cons
  for(let i=0;i<360;i++){const ym=y+'-'+pad(m),due=ym+'-'+day;if(ym>endYM||due>lim)break;out.push({ym,due});if(++m>12){m=1;y++}}return out}
 let PC=null;
 const PAY=()=>PC||(PC=S.payments.concat(...S.projects.filter(p=>isRec(p)&&p.status!=='Annulé').map(p=>occs(p).filter(o=>!S.payments.some(x=>x.projectId===p.id&&x.occ===o.ym))
- .map(o=>({id:'v:'+p.id+':'+o.ym,projectId:p.id,kind:'rec',occ:o.ym,label:'Mensualité '+mlabel(o.ym),amount:projTTC(p),due:o.due,paid:false,virtual:true})))));
-const paysOf=pid=>PAY().filter(p=>p.projectId===pid);
+ .map(o=>({id:'v:'+p.id+':'+o.ym,projectId:p.id,kind:'rec',occ:o.ym,label:'Mensualité '+mlabel(o.ym),amount:projTTC(p),due:o.due,paid:false,virtual:true}))),
+ ...S.expenses.filter(e=>e.rebill&&proj(e.projectId)).map(e=>(stepE(e)?eDates(e,addD(31)):[e.date]).filter(d=>d&&!S.payments.some(x=>x.occ==='e:'+e.id+':'+d))
+ .map(d=>({id:'v:e:'+e.id+':'+d,projectId:e.projectId,kind:'rb',occ:'e:'+e.id+':'+d,label:e.label+(stepE(e)?' · '+fdate(d)+' '+d.slice(0,4):''),amount:+e.rebillAmt||+e.amount||0,due:d,paid:false,virtual:true})))));
+const allPaysOf=pid=>PAY().filter(p=>p.projectId===pid),paysOf=pid=>allPaysOf(pid).filter(x=>x.kind!=='rb');
 const mrrOf=p=>isRec(p)&&!['Annulé','Livré'].includes(p.status)&&p.start&&p.start<=addD(31)&&(!p.end||p.end>=td())?projHT(p):0;
 const VATS=[['20','TVA 20 %'],['0','Sans TVA']];
 const vatOf=p=>!p||p.vat===undefined||p.vat===''?20:+p.vat;
@@ -191,24 +193,26 @@ const toTTC=(p,a)=>Math.round(modeOf(p)==='HT'?(+a||0)*(1+vatOf(p)/100):(+a||0))
 const toHT=(p,a)=>modeOf(p)==='HT'?(+a||0):(+a||0)/(1+vatOf(p)/100);
 const projTTC=p=>toTTC(p,isRec(p)?p.monthly:p.price),projHT=p=>toHT(p,isRec(p)?p.monthly:p.price);
 const payHT=x=>{const p=proj(x.projectId);return(+x.amount||0)/(1+vatOf(p)/100)};
-const paidHTOf=pid=>sum(paysOf(pid).filter(x=>x.paid),payHT);
+const paidHTOf=pid=>sum(allPaysOf(pid).filter(x=>x.paid),payHT);
 const projValue=p=>isRec(p)?sum(paysOf(p.id).filter(x=>!x.skip&&(x.paid||x.due<=td())),x=>x.amount):projTTC(p);
 const paidOf=pid=>sum(paysOf(pid).filter(p=>p.paid),p=>p.amount);
 /* dépenses : ponctuelles ou mensuelles (comptées chaque mois écoulé, jusqu'à la date de fin) */
 const curYM=()=>td().slice(0,7);
-const isSplitE=e=>e.payMode==='split'&&e.freq!=='Mensuelle'&&e.freq!=='Annuelle';
+const EFREQ=[['Ponctuelle',0],['Mensuelle',1],['Annuelle',12],['Tous les 2 ans',24],['Tous les 3 ans',36],['Tous les 5 ans',60]];
+const stepE=e=>(EFREQ.find(f=>f[0]===e.freq)||[0,0])[1];
+const addMo=(s,n)=>{const d=pd(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return ymd(d)};
+function eDates(e,lim){const st=stepE(e),out=[];if(!e.date)return out;if(!st)return e.date<=lim?[e.date]:out;for(let k=0;k<600;k++){const d=addMo(e.date,k*st);if(d>lim||(e.end&&d>e.end))break;out.push(d)}return out}
+const isSplitE=e=>e.payMode==='split'&&!stepE(e);
 const advE=e=>Math.min(+e.amount||0,+e.advAmt||0),restE=e=>isSplitE(e)?Math.max(0,(+e.amount||0)-advE(e)):0,restDueE=e=>isSplitE(e)&&!e.restPaid?restE(e):0;
 const expAmt=(e,ym)=>{const s0=(e.date||'').slice(0,7);if(!s0)return 0;
  if(isSplitE(e))return(s0===ym?advE(e):0)+(e.restPaid&&(e.restPaidDate||'').slice(0,7)===ym?restE(e):0);
- if(e.freq!=='Mensuelle'&&e.freq!=='Annuelle')return s0===ym?+e.amount||0:0;
- if(e.freq==='Annuelle'&&ym.slice(5)!==s0.slice(5))return 0;
- return ym>=s0&&ym<=curYM()&&(!e.end||ym<=e.end.slice(0,7))?+e.amount||0:0};
+ if(!stepE(e))return s0===ym?+e.amount||0:0;
+ if(ym<s0||ym>curYM())return 0;return eDates(e,ym+'-31').filter(d=>d.startsWith(ym)).length*(+e.amount||0)};
 const monthsBetween=(a,b)=>{if(!a||b<a)return 0;const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return(y2-y1)*12+m2-m1+1};
-const expTotal=e=>{if(e.freq!=='Mensuelle'&&e.freq!=='Annuelle')return +e.amount||0;const last=[curYM(),e.end?e.end.slice(0,7):'9999-12'].sort()[0];const n=monthsBetween((e.date||'').slice(0,7),last);
- return(+e.amount||0)*(e.freq==='Annuelle'?(n>0?Math.floor((n-1)/12)+1:0):n)};
+const expTotal=e=>!stepE(e)?+e.amount||0:eDates(e,curYM()+'-31').length*(+e.amount||0);
 function payRest(id){const e=S.expenses.find(x=>x.id===id);if(!e)return;put('expenses',{...e,restPaid:e.restPaid?'':'1',restPaidDate:e.restPaid?'':td()});toast(e.restPaid?'Reste marqué non payé':'Reste payé')}
 const splitTxt=e=>isSplitE(e)?` · avance ${money(advE(e))} · reste ${money(restE(e))} ${e.restPaid?'payé le '+fdate(e.restPaidDate):(e.restDue?'à payer '+rel(daysTo(e.restDue)):'à payer')}`:'';
-const per=e=>e.freq==='Mensuelle'?'/mois':e.freq==='Annuelle'?'/an':'';
+const per=e=>({1:'/mois',12:'/an',24:'/2 ans',36:'/3 ans',60:'/5 ans'})[stepE(e)]||'';
 const expMonth=ym=>sum(S.expenses,e=>expAmt(e,ym));
 const expYear=yr=>{let t=0;for(let m=1;m<=12;m++)t+=expMonth(yr+'-'+pad(m));return t};
 const cashIn=pre=>sum(PAY().filter(x=>x.paid&&(x.paidDate||'').startsWith(pre)),x=>x.amount);
@@ -232,7 +236,7 @@ function putSettings(){if(DB)DB.doc(BASE+'meta/settings').set({...S.settings}).c
 /* ---------- formulaires ---------- */
 const F=(k,l,t='text',o,w,g)=>({k,l,t,o,w,g});
 function form(fs,r){return fs.map(f=>{const v=r[f.k]??'',id='f_'+f.k;let c;
- if(f.t==='calc')return`<p class="calc" id="calc"></p>`;
+ if(f.t==='calc')return`<p class="calc" id="${f.k==='calc2'?'calc2':'calc'}"></p>`;
  if(f.t==='svc'){const parts=String(v).split('+').map(x=>x.trim()).filter(Boolean),oth=parts.filter(x=>!SERV.includes(x));
   return`<div class="fld"><span>${esc(f.l)}</span><div class="chips">${SERV.map(n=>`<label class="chip"><input type="checkbox" name="${f.k}" value="${esc(n)}"${parts.includes(n)?' checked':''}><b>${esc(n)}</b></label>`).join('')}<label class="chip"><input type="checkbox" data-oth="${f.k}"${oth.length?' checked':''}><b>Autre</b></label></div>
   <input id="${id}_o" name="${f.k}_o" placeholder="Ex : Branding, App mobile" value="${esc(oth.join(', '))}"${oth.length?'':' hidden'}></div>`}
@@ -286,7 +290,7 @@ function syncAuto(p){if(isRec(p))return;const ps=S.payments.filter(x=>x.projectI
  else if(!sol&&rest>0)put('payments',{id:uid(),projectId:p.id,kind:'sol',label:'Solde',amount:rest,due:p.soldeDue||'',paid:false})}
 function projectSheet(id,preset={}){const p0=id?proj(id):{status:'À démarrer',billing:'Forfait',priceMode:'HT',vat:20,payMode:'split',start:td(),progress:0,day:5,service:'',...preset};const pz=id?S.payments.filter(x=>x.projectId===id):[];const p={...p0,advDue:pz.find(x=>x.kind==='adv')?.due??p0.advDue??p0.start,soldeDue:pz.find(x=>x.kind==='sol')?.due??p0.soldeDue??'',priceMode:modeOf(p0),vat:String(vatOf(p0))};
  const za=pz.find(x=>x.kind==='adv');p.advAmt=za?za.amount:(p0.advAmt??(id?Math.round(projTTC(p0)*(p0.advPct??50)/100):''));if(id&&!p0.payMode)p.payMode=za&&!pz.some(x=>x.kind==='sol')&&za.amount>=projTTC(p0)?'full':'split';const fs=PF();const rec=isRec(p);
- const ps=id?paysOf(id).sort((a,b)=>rec?(b.due||'').localeCompare(a.due||''):(a.due||'').localeCompare(b.due||'')):[];const paid=id?paidOf(id):0;const val=id?projValue(p):0;
+ const ps=id?allPaysOf(id).sort((a,b)=>rec?(b.due||'').localeCompare(a.due||''):(a.due||'').localeCompare(b.due||'')):[];const paid=id?paidOf(id):0;const val=id?projValue(p):0;
  openSheet(id?p.name:'Nouveau projet',`<form class="fm" id="fm">${form(fs,p)}
  <div class="fmacts"><button class="btn" type="submit">Enregistrer</button>${id?'<button class="btn danger" type="button" id="del">Supprimer</button>':''}</div></form>
  ${id?`<div class="pays"><h2>${rec?'Mensualités · '+money(projTTC(p))+' TTC/mois · encaissé '+money(paid):'Paiements · '+money(paid)+' / '+money(projTTC(p))+' TTC'}</h2>${ps.map(x=>{const s=pst(x);return`<div class="pr"><button class="item" style="background:none;padding:0" data-pay="${esc(x.id)}"><span class="t"><b>${esc(x.label)} · ${money(x.amount)}</b><small>${x.paid?'Encaissé le '+fdate(x.paidDate)+(x.method?' · '+esc(x.method):''):x.skip?'Annulé / offert':'Échéance '+fdate(x.due)+' · '+rel(daysTo(x.due))}</small></span></button>
@@ -318,23 +322,27 @@ function projectSheet(id,preset={}){const p0=id?proj(id):{status:'À démarrer',
   const ae=b.querySelector('#ae');ae&&ae.addEventListener('click',()=>expenseSheet(null,{projectId:id,category:'Freelance / sous-traitance',payMode:'split'},id))})}
 
 /* ---------- dépenses ---------- */
-const EXF=()=>[F('label','Libellé'),F('category','Catégorie','select',ECAT),F('amount','Montant total','number',0,1),F('date','Date (de l\'avance si en 2 fois)','date',0,1),
+const EXF=()=>[F('label','Libellé'),F('category','Catégorie','select',ECAT),F('amount','Montant total','number',0,1),F('date','Date','date',0,1),
  F('payMode','Paiement au freelance','select',[['full','En une fois'],['split','Avance + reste']],0,'x'),F('advAmt','Avance versée (DH)','number',0,1,'xs'),F('restDue','Échéance du reste','date',0,1,'xs'),
  F('restPaid','Reste payé ?','select',[['','Non, à payer'],['1','Oui, payé']],1,'xs'),F('restPaidDate','Date de paiement du reste','date',0,1,'xs'),F('calc','','calc'),
  F('projectId','Rattachée à','select',[['','Frais généraux (agence)'],...S.projects.map(p=>[p.id,p.name])]),
- F('freq','Fréquence','select',['Ponctuelle','Mensuelle','Annuelle'],1),F('end','Fin (si récurrente)','date',0,1),F('method','Moyen de paiement','select',METH,1),F('note','Note','text',0,1)];
+ F('rebill','Qui paie ?','select',[['','Moi (à ma charge)'],['1','Le client me rembourse']],1,'r'),F('rebillAmt','Montant facturé au client (TTC)','number',0,1,'rb'),F('calc2','','calc'),
+ F('freq','Fréquence','select',EFREQ.map(f=>f[0]),1),F('end','Fin (si récurrente)','date',0,1),F('method','Moyen de paiement','select',METH,1),F('note','Note','text',0,1)];
 function expenseSheet(id,preset={},back){const e=id?S.expenses.find(x=>x.id===id):{date:td(),freq:'Ponctuelle',category:ECAT[2],method:'Carte',projectId:'',payMode:preset.category==='Freelance / sous-traitance'?'split':'full',...preset};const fs=EXF();
  const done=()=>{if(back){dlg.close();projectSheet(back)}else closeSheet()};
  openSheet(id?e.label:'Nouvelle dépense',`<form class="fm" id="fm">${form(fs,e)}
- <p class="note" style="grid-column:span 2;margin:0">Mensuelle (abonnement, loyer) : comptée chaque mois. Annuelle (nom de domaine, hébergement payé à l'année) : comptée chaque année à la date anniversaire. Jusqu'à la date de fin si tu en mets une.</p>
+ <p class="note" style="grid-column:span 2;margin:0">Récurrente (mensuelle, annuelle, 2, 3 ou 5 ans) : comptée à chaque échéance à partir de la date de début, jusqu'à la date de fin si tu en mets une. Rappel 14 jours avant chaque renouvellement. Si le client te rembourse (nom de domaine, hébergement), un paiement à encaisser est créé sur son projet à chaque échéance.</p>
  <div class="fmacts"><button class="btn" type="submit">Enregistrer</button>${id?'<button class="btn danger" type="button" id="del">Supprimer</button>':''}</div></form>`,b=>{
-  const q=x=>b.querySelector(x),ca=q('#f_category'),fq=q('#f_freq'),pm=q('#f_payMode'),av=q('#f_advAmt');if(id||e.advAmt)av.dataset.t=1;av.addEventListener('input',()=>av.dataset.t=1);
+  const q=x=>b.querySelector(x),ca=q('#f_category'),fq=q('#f_freq'),pm=q('#f_payMode'),av=q('#f_advAmt'),pj=q('#f_projectId'),rb=q('#f_rebill'),ra=q('#f_rebillAmt'),dl=q('#f_date').previousElementSibling;if(id||e.advAmt)av.dataset.t=1;av.addEventListener('input',()=>av.dataset.t=1);if(id&&e.rebillAmt)ra.dataset.t=1;ra.addEventListener('input',()=>ra.dataset.t=1);
   const upd=()=>{const fl=ca.value==='Freelance / sous-traitance'&&fq.value==='Ponctuelle',sp=fl&&pm.value==='split',amt=parseFloat(q('#f_amount').value)||0;
-   b.querySelectorAll('label[data-g]').forEach(l=>{l.hidden=l.dataset.g==='x'?!fl:!sp});if(sp&&!av.dataset.t)av.value=amt?Math.round(amt/2):'';
-   const a=Math.min(amt,parseFloat(av.value)||0);q('#calc').innerHTML=sp&&amt?`Avance <b>${money(a)}</b> (${Math.round(a/amt*100)} %) · Reste <b>${money(amt-a)}</b>`:''};
+   const hp=!!pj.value,rr=hp&&rb.value==='1';
+   b.querySelectorAll('label[data-g]').forEach(l=>{const g=l.dataset.g;l.hidden=g==='x'?!fl:g==='xs'?!sp:g==='r'?!hp:!rr});if(sp&&!av.dataset.t)av.value=amt?Math.round(amt/2):'';if(rr&&!ra.dataset.t)ra.value=amt||'';
+   dl.textContent=sp?'Date de l\'avance':fq.value==='Ponctuelle'?'Date':'Date de début (1er paiement)';
+   const a=Math.min(amt,parseFloat(av.value)||0);q('#calc').innerHTML=sp&&amt?`Avance <b>${money(a)}</b> (${Math.round(a/amt*100)} %) · Reste <b>${money(amt-a)}</b>`:'';
+   const rv=parseFloat(ra.value)||0,pp=proj(pj.value),rh=rv/(1+vatOf(pp)/100);q('#calc2').innerHTML=rr&&rv?`Le client paie <b>${money(rv)}</b> TTC (${money(Math.round(rh))} HT)${fq.value==='Ponctuelle'?'':' à chaque échéance'} · Ta marge <b>${money(Math.round(rh-amt))}</b> HT`:''};
   q('#fm').addEventListener('input',upd);q('#fm').addEventListener('change',upd);upd();
   q('#fm').addEventListener('submit',ev=>{ev.preventDefault();const o=read(fs,ev.target);if(!o.amount){toast('Indique un montant');return}if(o.freq==='Ponctuelle')o.end='';
-   if(!(o.category==='Freelance / sous-traitance'&&o.freq==='Ponctuelle'))o.payMode='full';
+   if(!(o.category==='Freelance / sous-traitance'&&o.freq==='Ponctuelle'))o.payMode='full';if(!o.projectId)o.rebill='';if(!o.rebill)o.rebillAmt=0;else if(!o.rebillAmt)o.rebillAmt=o.amount;
    if(o.payMode==='split'){if(o.advAmt>=o.amount){toast('L\'avance doit être inférieure au total');return}if(o.restPaid&&!o.restPaidDate)o.restPaidDate=td();if(!o.restPaid)o.restPaidDate=''}else{o.advAmt=0;o.restDue='';o.restPaid='';o.restPaidDate=''}
    put('expenses',{...e,...o,id:e.id||uid()});done();toast('Dépense enregistrée')});
   const d=q('#del');d&&armDelete(d,()=>del('expenses',id))})}
@@ -392,8 +400,7 @@ function vAccueil(){
  act.filter(p=>!isRec(p)).forEach(p=>{const n=daysTo(p.deadline);if(n!==null&&n<=7)todo.push({n,html:`<button class="item" data-p="${esc(p.id)}"><div class="top"><strong>Deadline : ${esc(p.name)}</strong><span class="amt">${Math.round(p.progress||0)}%</span></div><div class="sub"><span>${esc(cname(p.clientId))}</span><span class="tag ${n<0?'late':''}">${rel(n)}</span></div></button>`})});
  openC.forEach(c=>{const n=daysTo(c.nextDate);if(n!==null&&n<=1)todo.push({n,html:`<button class="item" data-c="${esc(c.id)}"><div class="top"><strong>${esc(c.nextAction||'Relancer')} : ${esc(c.name)}</strong><span class="amt">${c.value?money(c.value):''}</span></div><div class="sub"><span>${esc(c.stage)}</span><span class="tag ${n<0?'late':''}">${rel(n)}</span></div></button>`})});
  S.expenses.filter(e=>restDueE(e)&&e.restDue).forEach(e=>{const n=daysTo(e.restDue);if(n<=7)todo.push({n,html:`<button class="item" data-exp="${esc(e.id)}"><div class="top"><strong>Payer le reste : ${esc(e.label)}</strong><span class="amt">${money(restDueE(e))}</span></div><div class="sub"><span>${esc(e.category||'')}${proj(e.projectId)?' · '+esc(proj(e.projectId).name):''}</span><span class="tag ${n<0?'late':''}">${rel(n)}</span></div></button>`})});
- S.expenses.filter(e=>e.freq==='Annuelle'&&e.date).forEach(e=>{const d=pd(e.date),t=pd(td());d.setFullYear(t.getFullYear());if(d<t)d.setFullYear(t.getFullYear()+1);const nx=ymd(d);
-  if(e.end&&nx>e.end)return;const n=daysTo(nx);if(n<=14)todo.push({n,html:`<button class="item" data-exp="${esc(e.id)}"><div class="top"><strong>Renouvellement : ${esc(e.label)}</strong><span class="amt">${money(e.amount)}</span></div><div class="sub"><span>${esc(e.category||'')}${proj(e.projectId)?' · '+esc(proj(e.projectId).name):''}</span><span class="tag">${rel(n)}</span></div></button>`})});
+ S.expenses.filter(e=>stepE(e)>=12&&e.date).forEach(e=>{const nx=eDates(e,addD(14)).filter(d=>d>=td()&&d>e.date)[0];if(!nx)return;const n=daysTo(nx);if(n<=14)todo.push({n,html:`<button class="item" data-exp="${esc(e.id)}"><div class="top"><strong>Renouvellement : ${esc(e.label)}</strong><span class="amt">${money(e.amount)}</span></div><div class="sub"><span>${esc(e.category||'')}${proj(e.projectId)?' · '+esc(proj(e.projectId).name):''}</span><span class="tag">${rel(n)}</span></div></button>`})});
  todo.sort((a,b)=>a.n-b.n);
  const empty=!S.contacts.length&&!S.projects.length;
  return`${banner()}${backupBanner()}<section class="hero"><div class="lab">À encaisser</div><div class="big">${money(sum(pend,x=>x.amount))}</div>
@@ -426,7 +433,7 @@ function vFinance(){const now=new Date(),ms=[];for(let i=5;i>=0;i--){const d=new
  let body;
  if(UI.ff==='depenses'){const ex=[...S.expenses].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const cats=ECAT.map(c=>[c,sum(S.expenses.filter(e=>e.category===c),e=>{let t=0;for(let m=1;m<=12;m++)t+=expAmt(e,yr+'-'+pad(m));return t})]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);const cm=Math.max(1,...cats.map(x=>x[1]));
-  const rec=sum(S.expenses.filter(e=>(e.freq==='Mensuelle'||e.freq==='Annuelle')&&(!e.end||e.end.slice(0,7)>=curYM())),e=>e.freq==='Annuelle'?e.amount/12:e.amount);
+  const rec=sum(S.expenses.filter(e=>stepE(e)&&(!e.end||e.end.slice(0,7)>=curYM())),e=>e.amount/stepE(e));
   body=`${S.expenses.some(restDueE)?`<div class="sum"><span>Reste à payer aux freelances : <b style="color:var(--pink)">${money(sum(S.expenses,restDueE))}</b></span></div>`:''}<div class="sum"><span>Dépenses ${yr} : <b>${money(ey)}</b></span><span>Charges fixes : <b>${short(rec)}/mois</b></span></div>
   ${cats.length?`<div class="item" style="margin-bottom:10px">${cats.map(([c,v])=>`<div style="margin:4px 0 10px"><div class="top" style="font-size:14px"><span>${esc(c)}</span><span class="amt">${money(v)}</span></div><div class="bar pay" style="margin-top:5px"><i style="width:${v/cm*100}%"></i></div></div>`).join('')}</div>`:''}
   <div class="list">${ex.map(expItem).join('')||'<div class="empty">Aucune dépense. Ajoute tes freelances, outils, pub et frais fixes pour voir ta vraie marge.</div>'}</div>`}
