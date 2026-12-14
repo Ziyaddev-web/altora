@@ -112,7 +112,7 @@ textarea{resize:vertical}
 .pr .t b{display:block;font-weight:600}
 .pr .t small{color:var(--mute);font-size:13px}
 .note{font-size:13px;color:var(--mute);margin:8px 2px}
-.pnl .ln{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px}.pnl .ln b{white-space:nowrap}.pnl .m{color:var(--mute)}.pnl .t{border-top:1px solid rgba(255,255,255,.08);font-weight:600}.pnl .big2{font-size:17px}.pnl .sep{margin-top:8px;border-top:1px dashed rgba(255,255,255,.12);font-size:13px;color:var(--mute)}
+.pj summary{list-style:none;cursor:pointer}.pj summary::-webkit-details-marker{display:none}.pj[open] summary{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)}.pnl .ln small{display:block;font-size:12px;color:var(--mute);font-weight:400}.pnl .ln{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px}.pnl .ln b{white-space:nowrap}.pnl .m{color:var(--mute)}.pnl .t{border-top:1px solid rgba(255,255,255,.08);font-weight:600}.pnl .big2{font-size:17px}.pnl .sep{margin-top:8px;border-top:1px dashed rgba(255,255,255,.12);font-size:13px;color:var(--mute)}
 .banner{background:rgba(255,90,95,.14);color:#ffd0dc;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 .loading{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;color:var(--mute)}
 .contact a{color:var(--sky)}
@@ -481,6 +481,16 @@ function vRapports(){const k=UI.rp,ms=periodMonths(k),pv=periodMonths(k,1);const
  <div class="ln t"><span>= Chiffre d'affaires HT</span><b>${money(P.ht)}</b></div>
  <div class="ln m"><span>− Dépenses</span><b>${money(P.ex)}</b></div>
  <div class="ln t big2"><span>= Bénéfice net</span><b style="color:${P.net<0?'var(--pink)':'var(--sky)'}">${money(P.net)}</b></div></div>
+ ${(()=>{const eP=e=>sum(ms,m=>expAmt(e,m));const ids=[...new Set([...paidP.map(x=>x.projectId),...S.expenses.filter(e=>e.projectId&&eP(e)>0).map(e=>e.projectId)])].filter(proj);
+  const L=ids.map(id=>{const ps=paidP.filter(x=>x.projectId===id).sort((a,b)=>a.paidDate.localeCompare(b.paidDate)),es=S.expenses.filter(e=>e.projectId===id&&eP(e)>0),ttc=sum(ps,x=>x.amount),ht=sum(ps,payHT),ex=sum(es,eP);return{p:proj(id),ps,es,ttc,ht,ex,net:ht-ex}}).sort((a,b)=>b.net-a.net);
+  const gen=sum(S.expenses.filter(e=>!proj(e.projectId)),eP);if(!L.length&&!gen)return'';
+  const ln=(l,v,c='')=>`<div class="ln ${c}"><span>${l}</span><b>${v}</b></div>`;
+  return`<h2>Bénéfice net par projet</h2><div class="list">${L.map(r=>`<details class="item pnl pj"><summary><div class="top"><strong>${esc(r.p.name)}</strong><span class="amt" style="color:${r.net<0?'var(--pink)':'var(--sky)'}">${money(r.net)}</span></div><div class="sub"><span>${esc(cname(r.p.clientId))}</span><span class="tag dim">Encaissé ${short(r.ttc)} TTC</span>${r.ex?`<span class="tag dim">Dépenses ${short(r.ex)}</span>`:''}</div></summary>
+   ${r.ps.map(x=>ln(`${esc(x.label)} · ${fdate(x.paidDate)}<small>${money(x.amount)} TTC − TVA ${money(x.amount-payHT(x))}</small>`,money(payHT(x))+' HT')).join('')}
+   ${r.es.map(e=>ln(`− ${esc(e.label)}<small>${esc(e.category||'')}</small>`,money(eP(e)),'m')).join('')}
+   ${ln('Encaissé TTC',money(r.ttc),'t')}${ln('− TVA collectée',money(r.ttc-r.ht),'m')}${ln('= CA HT',money(r.ht))}${ln('− Dépenses du projet',money(r.ex),'m')}${ln('= Bénéfice net du projet',`<span style="color:${r.net<0?'var(--pink)':'var(--sky)'}">${money(r.net)}</span>`,'t big2')}</details>`).join('')}
+   ${gen?`<details class="item pnl pj"><summary><div class="top"><strong>Frais généraux (agence)</strong><span class="amt" style="color:var(--pink)">− ${money(gen)}</span></div><div class="sub"><span>Dépenses non rattachées à un projet</span></div></summary>${S.expenses.filter(e=>!proj(e.projectId)&&eP(e)>0).map(e=>ln(`${esc(e.label)}<small>${esc(e.category||'')}</small>`,money(eP(e)),'m')).join('')}</details>`:''}</div>
+   <p class="note">Somme des projets − frais généraux = bénéfice net de la période. Touche un projet pour voir chaque paiement encaissé.</p>`})()}
  <div class="kpis"><div class="kpi"><b>${short(inc)}</b><span>Encaissé TTC${delta(inc,incP)}</span></div><div class="kpi"><b>${short(tva)}</b><span>TVA collectée</span></div><div class="kpi"><b>${short(incH)}</b><span>Net HT</span></div></div>
  <div class="kpis"><div class="kpi"><b>${short(exp)}</b><span>Dépenses</span></div><div class="kpi"><b>${short(mrr)}</b><span>Récurrent HT / mois</span></div><div class="kpi"><b>${short(sum(signed,p=>isRec(p)?0:projHT(p)))}</b><span>Signé HT (forfaits)</span></div></div>
  <div class="kpis"><div class="kpi"><b>${newC}</b><span>Nouveaux prospects</span></div><div class="kpi"><b>${won+lost?Math.round(won/(won+lost)*100)+'%':'—'}</b><span>Conversion (${won} gagnés)</span></div><div class="kpi"><b>${signed.length}</b><span>Projets signés</span></div></div>
