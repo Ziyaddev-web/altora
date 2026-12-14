@@ -95,6 +95,10 @@ form.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 form.fm label{grid-column:span 2;display:grid;gap:5px}
 form.fm label.half{grid-column:span 1}
 form.fm label[hidden]{display:none}
+form.fm .fld{grid-column:span 2;display:grid;gap:8px}form.fm .fld>span{font-size:13px;color:var(--mute);font-weight:600}input[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{position:relative;cursor:pointer}.chip input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.chip b{display:inline-flex;align-items:center;min-height:42px;padding:0 15px;border:1px solid var(--line);border-radius:99px;font-weight:600;font-size:14px;color:var(--mute)}
+.chip input:checked+b{background:var(--sky);border-color:var(--sky);color:#11120f}.chip input:focus-visible+b{outline:2px solid var(--sky);outline-offset:2px}
 form.fm label span{font-size:13px;color:var(--mute);font-weight:600}
 input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;min-height:46px}
 input[type=date]{min-height:46px}
@@ -141,7 +145,7 @@ const STAGES=[['Nouveau',10],['Qualifié',25],['Proposition',50],['Négociation'
 const OPEN=['Nouveau','Qualifié','Proposition','Négociation'];
 const PSTAT=['À démarrer','En cours','En revue','Livré','Annulé'];
 const ACTIVE=['À démarrer','En cours','En revue'];
-const SERV=['Site web','E-commerce','Branding','Social media','Publicité','SEO','Application','Autre'];
+const SERV=['ERP','CRM','Site web','SEO','Automatisation'];
 const SRC=['Instagram','LinkedIn','Recommandation','Prospection','Site web','Autre'];
 const METH=['Virement','Espèces','Chèque','Carte','Autre'];
 const ECAT=['Hébergement','Nom de domaine','Outils & abonnements','Freelance / sous-traitance','Publicité (budget client)','Matériel','Salaires','Loyer & bureau','Déplacement','Impôts & taxes','Autre'];
@@ -212,24 +216,28 @@ function putSettings(){if(DB)DB.doc(BASE+'meta/settings').set({...S.settings}).c
 /* ---------- formulaires ---------- */
 const F=(k,l,t='text',o,w,g)=>({k,l,t,o,w,g});
 function form(fs,r){return fs.map(f=>{const v=r[f.k]??'',id='f_'+f.k;let c;
+ if(f.t==='svc'){const parts=String(v).split('+').map(x=>x.trim()).filter(Boolean),oth=parts.filter(x=>!SERV.includes(x));
+  return`<div class="fld"><span>${esc(f.l)}</span><div class="chips">${SERV.map(n=>`<label class="chip"><input type="checkbox" name="${f.k}" value="${esc(n)}"${parts.includes(n)?' checked':''}><b>${esc(n)}</b></label>`).join('')}<label class="chip"><input type="checkbox" data-oth="${f.k}"${oth.length?' checked':''}><b>Autre</b></label></div>
+  <input id="${id}_o" name="${f.k}_o" placeholder="Ex : Branding, App mobile" value="${esc(oth.join(', '))}"${oth.length?'':' hidden'}></div>`}
  if(f.t==='select')c=`<select id="${id}" name="${f.k}">${f.o.map(x=>{const[val,lab]=Array.isArray(x)?x:[x,x];return`<option value="${esc(val)}"${String(val)===String(v)?' selected':''}>${esc(lab)}</option>`}).join('')}</select>`;
  else if(f.t==='area')c=`<textarea id="${id}" name="${f.k}" rows="3">${esc(v)}</textarea>`;
  else c=`<input id="${id}" name="${f.k}" type="${f.t}" value="${esc(v)}"${f.t==='number'?' inputmode="decimal" step="any" min="0"':''}${f.k==='name'||f.k==='label'?' required':''}>`;
  return`<label class="${f.w?'half':''}" for="${id}"${f.g?` data-g="${f.g}"`:''}><span>${esc(f.l)}</span>${c}</label>`}).join('')}
-function read(fs,fm){const fd=new FormData(fm),o={};fs.forEach(f=>{let v=fd.get(f.k);if(f.t==='number')v=parseFloat(String(v).replace(',','.'))||0;else v=(v??'').toString().trim();o[f.k]=v});return o}
+function read(fs,fm){const fd=new FormData(fm),o={};fs.forEach(f=>{if(f.t==='svc'){const ot=fm.querySelector(`[data-oth="${f.k}"]`)?.checked?String(fd.get(f.k+'_o')||'').split(/[,+]/).map(x=>x.trim()).filter(Boolean):[];o[f.k]=[...fd.getAll(f.k),...ot].join(' + ');return}let v=fd.get(f.k);if(f.t==='number')v=parseFloat(String(v).replace(',','.'))||0;else v=(v??'').toString().trim();o[f.k]=v});return o}
 
 const dlg=$('#dlg');
 function openSheet(title,html,bind){$('#dbody').innerHTML=`<div class="shh"><h3>${esc(title)}</h3><button class="ib" data-close aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${html}`;
  if(!dlg.open)dlg.showModal();bind&&bind($('#dbody'))}
 function closeSheet(){dlg.open&&dlg.close();render()}
+dlg.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.oth;if(k){const i=$('#f_'+k+'_o');i.hidden=!e.target.checked;if(e.target.checked)i.focus()}});
 dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-close]'))closeSheet()});
 function armDelete(btn,fn){btn.addEventListener('click',()=>{if(btn.dataset.arm){fn();closeSheet();toast('Supprimé')}else{btn.dataset.arm=1;btn.textContent='Confirmer la suppression';setTimeout(()=>{delete btn.dataset.arm;btn.textContent='Supprimer'},3000)}})}
 
 /* ---------- contacts ---------- */
 const CF=[F('name','Entreprise / nom'),F('person','Interlocuteur','text',0,1),F('phone','Téléphone','tel',0,1),F('email','E-mail','email'),
- F('service','Service','select',SERV,1),F('source','Source','select',SRC,1),F('value','Valeur estimée','number',0,1),F('stage','Étape','select',STAGES.map(s=>s[0]),1),
+ F('service','Services','svc'),F('source','Source','select',SRC,1),F('value','Valeur estimée','number',0,1),F('stage','Étape','select',STAGES.map(s=>s[0]),1),
  F('nextAction','Prochaine action'),F('nextDate','Date de relance','date',0,1),F('notes','Notes','area')];
-function contactSheet(id,preset={}){const c=id?S.contacts.find(x=>x.id===id):{stage:'Nouveau',service:SERV[0],source:SRC[0],...preset};
+function contactSheet(id,preset={}){const c=id?S.contacts.find(x=>x.id===id):{stage:'Nouveau',service:'',source:SRC[0],...preset};
  const ph=(c.phone||'').replace(/[^\d+]/g,''),wa=ph.replace(/^\+/,'').replace(/^0/,'212');
  const projs=id?S.projects.filter(p=>p.clientId===id):[];
  openSheet(id?c.name:'Nouveau contact',`
@@ -246,14 +254,14 @@ function contactSheet(id,preset={}){const c=id?S.contacts.find(x=>x.id===id):{st
 /* ---------- projets ---------- */
 const PF=()=>[F('name','Nom du projet'),F('clientId','Client','select',[['','— Choisir —'],...[...S.contacts].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[c.id,c.name])]),
  F('billing','Type de contrat','select',[['Forfait','Forfait (avance + solde)'],['Mensuel','Contrat mensuel (récurrent)']]),
- F('service','Service','select',SERV,1),F('status','Statut','select',PSTAT,1),
+ F('service','Services','svc'),F('status','Statut','select',PSTAT),
  F('price','Prix total','number',0,1,'f'),F('advPct','Avance (%)','number',0,1,'f'),F('monthly','Montant mensuel','number',0,1,'m'),F('day','Jour d\'échéance (1-28)','number',0,1,'m'),
- F('start','Début','date',0,1),F('deadline','Deadline','date',0,1,'f'),F('end','Fin du contrat (optionnel)','date',0,1,'m'),F('progress','Avancement (%)','number',0,1,'f'),F('notes','Notes','area')];
+ F('start','Début','date',0,1),F('deadline','Deadline','date',0,1,'f'),F('end','Fin du contrat (optionnel)','date',0,1,'m'),F('advDue','Encaissement de l\'avance','date',0,1,'f'),F('soldeDue','Encaissement du solde','date',0,1,'f'),F('progress','Avancement (%)','number',0,1,'f'),F('notes','Notes','area')];
 function syncAuto(p){if(isRec(p))return;const ps=paysOf(p.id),adv=ps.find(x=>x.kind==='adv'),sol=ps.find(x=>x.kind==='sol');const pct=Math.min(100,Math.max(0,p.advPct||0));const a=Math.round((p.price||0)*pct/100);
- if(adv&&!adv.paid)put('payments',{...adv,amount:a,label:`Avance ${pct}%`,due:p.start||adv.due});
+ if(adv&&!adv.paid)put('payments',{...adv,amount:a,label:`Avance ${pct}%`,due:p.advDue||p.start||adv.due});
  const advAmt=adv?(adv.paid?adv.amount:a):0;
- if(sol&&!sol.paid)put('payments',{...sol,amount:Math.max(0,(p.price||0)-advAmt),label:`Solde ${100-pct}%`,due:p.deadline||sol.due})}
-function projectSheet(id,preset={}){const p=id?proj(id):{status:'À démarrer',billing:'Forfait',advPct:50,start:td(),progress:0,day:5,service:SERV[0],...preset};const fs=PF();const rec=isRec(p);
+ if(sol&&!sol.paid)put('payments',{...sol,amount:Math.max(0,(p.price||0)-advAmt),label:`Solde ${100-pct}%`,due:p.soldeDue||''})}
+function projectSheet(id,preset={}){const p0=id?proj(id):{status:'À démarrer',billing:'Forfait',advPct:50,start:td(),progress:0,day:5,service:'',...preset};const pz=id?S.payments.filter(x=>x.projectId===id):[];const p={...p0,advDue:pz.find(x=>x.kind==='adv')?.due??p0.advDue??p0.start,soldeDue:pz.find(x=>x.kind==='sol')?.due??p0.soldeDue??''};const fs=PF();const rec=isRec(p);
  const ps=id?paysOf(id).sort((a,b)=>rec?(b.due||'').localeCompare(a.due||''):(a.due||'').localeCompare(b.due||'')):[];const paid=id?paidOf(id):0;const val=id?projValue(p):0;
  openSheet(id?p.name:'Nouveau projet',`<form class="fm" id="fm">${form(fs,p)}
  <div class="fmacts"><button class="btn" type="submit">Enregistrer</button>${id?'<button class="btn danger" type="button" id="del">Supprimer</button>':''}</div></form>
@@ -262,12 +270,12 @@ function projectSheet(id,preset={}){const p=id?proj(id):{status:'À démarrer',b
  <div class="acts"><button class="btn ghost" id="ap">Ajouter un paiement</button></div></div>
  <div class="pays"><h2>Dépenses · ${money(projExp(id))}</h2>${expOf(id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(e=>`<div class="pr"><button class="item" style="background:none;padding:0" data-exp="${esc(e.id)}"><span class="t"><b>${esc(e.label)} · ${money(expTotal(e))}</b><small>${esc(e.category||'')} · ${fdate(e.date)}${per(e)?' · '+money(e.amount)+per(e):''}</small></span></button></div>`).join('')||'<p class="note">Aucune dépense sur ce projet.</p>'}
  <div class="acts"><button class="btn ghost" id="ae">Ajouter une dépense</button></div>
- <div class="kpis" style="margin-top:14px">${rec?`<div class="kpi"><b>${short(val)}</b><span>Facturé à date</span></div><div class="kpi"><b>${pct(paid-projExp(id),paid)}</b><span>Taux de marge</span></div>`:`<div class="kpi"><b>${short(p.price-projExp(id))}</b><span>Marge prévue</span></div><div class="kpi"><b>${pct(p.price-projExp(id),p.price)}</b><span>Taux de marge</span></div>`}<div class="kpi"><b style="color:${paid-projExp(id)<0?'var(--pink)':'inherit'}">${short(paid-projExp(id))}</b><span>Marge encaissée</span></div></div></div>`:`<p class="note">Forfait : l'avance et le solde sont créés automatiquement. Contrat mensuel : une échéance apparaît chaque mois, du début jusqu'à la fin du contrat (ou sans fin).</p>`}`,b=>{
+ <div class="kpis" style="margin-top:14px">${rec?`<div class="kpi"><b>${short(val)}</b><span>Facturé à date</span></div><div class="kpi"><b>${pct(paid-projExp(id),paid)}</b><span>Taux de marge</span></div>`:`<div class="kpi"><b>${short(p.price-projExp(id))}</b><span>Marge prévue</span></div><div class="kpi"><b>${pct(p.price-projExp(id),p.price)}</b><span>Taux de marge</span></div>`}<div class="kpi"><b style="color:${paid-projExp(id)<0?'var(--pink)':'inherit'}">${short(paid-projExp(id))}</b><span>Marge encaissée</span></div></div></div>`:`<p class="note">Forfait : l'avance et le solde sont créés automatiquement. La deadline (livraison) et la date d'encaissement du solde sont indépendantes : mets la date où le client doit réellement payer. Contrat mensuel : une échéance apparaît chaque mois, du début jusqu'à la fin du contrat (ou sans fin).</p>`}`,b=>{
   const bs=b.querySelector('#f_billing'),grp=()=>b.querySelectorAll('label[data-g]').forEach(l=>l.hidden=l.dataset.g!==(bs.value==='Mensuel'?'m':'f'));bs.addEventListener('change',grp);grp();
   b.querySelector('#fm').addEventListener('submit',e=>{e.preventDefault();const o=read(fs,e.target);o.progress=Math.min(100,Math.max(0,o.progress));if(o.billing==='Mensuel'){if(!o.monthly){toast('Indique le montant mensuel');return}o.day=Math.min(28,Math.max(1,Math.round(o.day)||1));if(o.status==='À démarrer'&&o.start<=td())o.status='En cours'}o.advPct=Math.min(100,Math.max(0,o.advPct));
    if(o.status==='Livré')o.progress=100;const r={...p,...o,id:p.id||uid(),created:p.created||td()};put('projects',r);
-   if(!id&&!isRec(r)&&r.price>0){const a=Math.round(r.price*r.advPct/100);if(a>0)put('payments',{id:uid(),projectId:r.id,kind:'adv',label:`Avance ${r.advPct}%`,amount:a,due:r.start||td(),paid:false});
-    if(r.price-a>0)put('payments',{id:uid(),projectId:r.id,kind:'sol',label:`Solde ${100-r.advPct}%`,amount:r.price-a,due:r.deadline||'',paid:false})}
+   if(!id&&!isRec(r)&&r.price>0){const a=Math.round(r.price*r.advPct/100);if(a>0)put('payments',{id:uid(),projectId:r.id,kind:'adv',label:`Avance ${r.advPct}%`,amount:a,due:r.advDue||r.start||td(),paid:false});
+    if(r.price-a>0)put('payments',{id:uid(),projectId:r.id,kind:'sol',label:`Solde ${100-r.advPct}%`,amount:r.price-a,due:r.soldeDue||'',paid:false})}
    else if(id)syncAuto(r);
    const c=S.contacts.find(x=>x.id===r.clientId);if(c&&c.stage!=='Gagné')put('contacts',{...c,stage:'Gagné',stageDate:td()});
    closeSheet();toast('Projet enregistré')});
@@ -459,16 +467,16 @@ async function replaceAll(d){const old={};KINDS.forEach(k=>old[k]=S[k].map(x=>x.
  if(DB){for(const k of KINDS){for(const id of old[k])await DB.doc(BASE+k+'/'+id).delete().catch(()=>{});for(const r of d[k]||[])if(r&&r.id){S[k].push(r);await DB.doc(BASE+k+'/'+r.id).set(r).catch(cloudErr)}}}
  else{KINDS.forEach(k=>S[k]=(d[k]||[]).filter(r=>r&&r.id));saveLocal()}render()}
 function demo(){const c=(name,person,service,source,value,stage,nextAction,nd)=>({id:uid(),name,person,service,source,value,stage,nextAction,nextDate:nd===null?'':addD(nd),phone:'',email:'',notes:'',created:addD(-20)});
- const cs=[c('Atlas Immobilier','Karim B.','Site web','Recommandation',25000,'Gagné','',null),c('Café Nomade','Salma R.','Branding','Instagram',12000,'Gagné','',null),
- c('Riad Zitoun','Youssef A.','E-commerce','LinkedIn',38000,'Proposition','Relancer la proposition',0),c('Clinique Dentaire Anfa','Dr Lina M.','Social media','Prospection',9000,'Qualifié','Envoyer le devis',2),
- c('Studio Kinetic','Omar T.','Site web','Site web',18000,'Négociation','Appel de closing',-1),c('Boulangerie Dorée','Imane K.','Publicité','Instagram',6000,'Nouveau','Premier appel',3)];
+ const cs=[c('Atlas Immobilier','Karim B.','Site web','Recommandation',25000,'Gagné','',null),c('Café Nomade','Salma R.','Site web + SEO','Instagram',12000,'Gagné','',null),
+ c('Riad Zitoun','Youssef A.','ERP','LinkedIn',38000,'Proposition','Relancer la proposition',0),c('Clinique Dentaire Anfa','Dr Lina M.','CRM','Prospection',9000,'Qualifié','Envoyer le devis',2),
+ c('Studio Kinetic','Omar T.','Automatisation','Site web',18000,'Négociation','Appel de closing',-1),c('Boulangerie Dorée','Imane K.','SEO','Instagram',6000,'Nouveau','Premier appel',3)];
  const p1={id:uid(),name:'Site vitrine — Atlas Immobilier',clientId:cs[0].id,service:'Site web',status:'En cours',price:25000,advPct:50,start:addD(-18),deadline:addD(5),progress:70,notes:'',created:addD(-18)};
- const p2={id:uid(),name:'Identité visuelle — Café Nomade',clientId:cs[1].id,service:'Branding',status:'Livré',price:12000,advPct:50,start:addD(-40),deadline:addD(-4),progress:100,notes:'',created:addD(-40)};
- const p3={id:uid(),name:'Refonte e-shop — Atlas Immobilier',clientId:cs[0].id,service:'E-commerce',status:'À démarrer',price:30000,advPct:40,start:addD(-2),deadline:addD(40),progress:0,notes:'',created:addD(-3)};
+ const p2={id:uid(),name:'Site + SEO — Café Nomade',clientId:cs[1].id,service:'Site web + SEO',status:'Livré',price:12000,advPct:50,start:addD(-40),deadline:addD(-4),progress:100,notes:'',created:addD(-40)};
+ const p3={id:uid(),name:'CRM sur mesure — Atlas Immobilier',clientId:cs[0].id,service:'CRM + Automatisation',status:'À démarrer',price:30000,advPct:40,start:addD(-2),deadline:addD(40),progress:0,notes:'',created:addD(-3)};
  const pay=(p,kind,label,amount,due,paidDate)=>({id:uid(),projectId:p.id,kind,label,amount,due,paid:!!paidDate,paidDate:paidDate||'',method:paidDate?'Virement':''});
- const ps=[pay(p1,'adv','Avance 50%',12500,p1.start,addD(-17)),pay(p1,'sol','Solde 50%',12500,p1.deadline),pay(p2,'adv','Avance 50%',6000,p2.start,addD(-39)),pay(p2,'sol','Solde 50%',6000,p2.deadline),pay(p3,'adv','Avance 40%',12000,p3.start),pay(p3,'sol','Solde 60%',18000,p3.deadline)];
- const cs7=c('Fitness Lab','Mehdi S.','Social media','Recommandation',4500,'Gagné','',null);cs.push(cs7);
- const p4={id:uid(),name:'Social media + Ads — Fitness Lab',clientId:cs7.id,billing:'Mensuel',service:'Social media',status:'En cours',monthly:4500,day:5,start:addD(-75),end:'',price:0,advPct:0,progress:0,notes:'',created:addD(-75)};
+ const ps=[pay(p1,'adv','Avance 50%',12500,p1.start,addD(-17)),pay(p1,'sol','Solde 50%',12500,addD(20)),pay(p2,'adv','Avance 50%',6000,p2.start,addD(-39)),pay(p2,'sol','Solde 50%',6000,p2.deadline),pay(p3,'adv','Avance 40%',12000,p3.start),pay(p3,'sol','Solde 60%',18000,addD(55))];
+ const cs7=c('Fitness Lab','Mehdi S.','SEO','Recommandation',4500,'Gagné','',null);cs.push(cs7);
+ const p4={id:uid(),name:'SEO mensuel — Fitness Lab',clientId:cs7.id,billing:'Mensuel',service:'SEO',status:'En cours',monthly:4500,day:5,start:addD(-75),end:'',price:0,advPct:0,progress:0,notes:'',created:addD(-75)};
  occs(p4).filter(o=>o.due<addD(-20)).forEach(o=>ps.push({id:uid(),projectId:p4.id,kind:'rec',occ:o.ym,label:'Mensualité '+mlabel(o.ym),amount:4500,due:o.due,paid:true,paidDate:o.due,method:'Virement'}));
  const ex=(label,amount,date,category,projectId,freq)=>({id:uid(),label,amount,date,category,projectId:projectId||'',freq:freq||'Ponctuelle',end:'',method:'Carte',note:''});
  const es=[ex('Développeur freelance',6000,addD(-10),'Freelance / sous-traitance',p1.id),ex('Nom de domaine atlas-immo.ma',250,addD(-16),'Nom de domaine',p1.id,'Annuelle'),ex('Hébergement site Atlas',1200,addD(-16),'Hébergement',p1.id,'Annuelle'),ex('Illustrateur',2500,addD(-30),'Freelance / sous-traitance',p2.id),
