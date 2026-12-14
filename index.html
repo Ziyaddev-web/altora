@@ -184,7 +184,7 @@ const PAY=()=>PC||(PC=S.payments.concat(...S.projects.filter(p=>isRec(p)&&p.stat
  .map(o=>({id:'v:'+p.id+':'+o.ym,projectId:p.id,kind:'rec',occ:o.ym,label:'Mensualité '+mlabel(o.ym),amount:projTTC(p),due:o.due,paid:false,virtual:true})))));
 const paysOf=pid=>PAY().filter(p=>p.projectId===pid);
 const mrrOf=p=>isRec(p)&&!['Annulé','Livré'].includes(p.status)&&p.start&&p.start<=addD(31)&&(!p.end||p.end>=td())?projHT(p):0;
-const VATS=[['20','TVA 20 %'],['14','TVA 14 %'],['10','TVA 10 %'],['7','TVA 7 %'],['0','Sans TVA']];
+const VATS=[['20','TVA 20 %'],['0','Sans TVA']];
 const vatOf=p=>!p||p.vat===undefined||p.vat===''?20:+p.vat;
 const modeOf=p=>p&&p.priceMode==='HT'?'HT':'TTC';
 const toTTC=(p,a)=>Math.round(modeOf(p)==='HT'?(+a||0)*(1+vatOf(p)/100):(+a||0));
