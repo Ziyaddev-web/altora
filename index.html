@@ -127,7 +127,7 @@ textarea{resize:vertical}
 <body>
 <div class="loading" id="ld">Chargement des données…</div>
 <header><h1 id="ttl"><img id="logo" src="logo.png" alt="Altora Digital"><span id="tt">Altora Digital</span><small id="sttl"></small></h1>
-<button class="ib" id="cfg" aria-label="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+<button class="ib" id="cfg" aria-label="Réglages" style="position:relative"><i id="sydot" hidden style="position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--sky)"></i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <main id="app"></main>
 <button class="fab" id="fab" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -155,7 +155,7 @@ const KINDS=['contacts','projects','payments','expenses'];
 const LS='altora:v1';
 const TITLES={accueil:'Altora Digital',pipeline:'Pipeline',clients:'Clients',projets:'Projets',rapports:'Rapports',finance:'Finance'};
 
-let S={contacts:[],projects:[],payments:[],expenses:[],settings:{cur:'MAD'}};
+let S={contacts:[],projects:[],payments:[],expenses:[],settings:{cur:'MAD'},deleted:{}};
 let DB=null,BASE='',MODE='local';
 const UI={stage:'Nouveau',pf:'actifs',ff:'retard',cf:'',rp:'mois'};
 
@@ -230,13 +230,13 @@ const rel=n=>n===null?'':n<0?`en retard ${-n} j`:n===0?"aujourd'hui":n===1?'dema
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1800)};
 
 /* ---------- stockage ---------- */
-function saveLocal(){if(DB)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
-function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d)S={...S,...d,settings:{...S.settings,...(d.settings||{})}}}catch(e){}}
+function saveLocal(fromSync){if(DB)return;try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}if(!fromSync)schedSync()}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d)S={...S,...d,settings:{...S.settings,...(d.settings||{})},deleted:d.deleted||{}}}catch(e){}}
 function cloudErr(){toast('Échec de sauvegarde, réessaie')}
-function put(kind,rec){PC=null;const a=S[kind],i=a.findIndex(x=>x.id===rec.id);if(i<0)a.push(rec);else a[i]=rec;
+function put(kind,rec){PC=null;rec={...rec,upd:Date.now()};const a=S[kind],i=a.findIndex(x=>x.id===rec.id);if(i<0)a.push(rec);else a[i]=rec;
  if(DB)DB.doc(BASE+kind+'/'+rec.id).set(JSON.parse(JSON.stringify(rec))).catch(cloudErr);else saveLocal()}
-function del(kind,id){PC=null;S[kind]=S[kind].filter(x=>x.id!==id);if(DB)DB.doc(BASE+kind+'/'+id).delete().catch(cloudErr);else saveLocal()}
-function putSettings(){if(DB)DB.doc(BASE+'meta/settings').set({...S.settings}).catch(cloudErr);else saveLocal()}
+function del(kind,id){PC=null;S[kind]=S[kind].filter(x=>x.id!==id);S.deleted[id]=Date.now();if(DB)DB.doc(BASE+kind+'/'+id).delete().catch(cloudErr);else saveLocal()}
+function putSettings(){S.settings._upd=Date.now();if(DB)DB.doc(BASE+'meta/settings').set({...S.settings}).catch(cloudErr);else saveLocal()}
 
 /* ---------- formulaires ---------- */
 const F=(k,l,t='text',o,w,g)=>({k,l,t,o,w,g});
@@ -513,12 +513,18 @@ function markBackup(){S.settings.lastBackup=td();putSettings()}
 async function shareBackup(){const name='altora-sauvegarde-'+td()+'.json',txt=backupJSON();
  try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sauvegarde Altora Digital'});markBackup();toast('Sauvegarde partagée');return true}}catch(e){if(e&&e.name==='AbortError')return false}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();markBackup();toast('Sauvegarde téléchargée');return true}catch(e){toast('Utilise « Copier la sauvegarde »');return false}}
-function backupBanner(){if(MODE==='cloud')return'';const n=S.contacts.length+S.projects.length;if(!n)return'';const lb=S.settings.lastBackup,d=lb?-daysTo(lb):null;
+function backupBanner(){if(MODE==='cloud'||(syncOn()&&SY.last&&!SY.err&&Date.now()-SY.last<7*864e5))return'';const n=S.contacts.length+S.projects.length;if(!n)return'';const lb=S.settings.lastBackup,d=lb?-daysTo(lb):null;
  if(d!==null&&d<7)return'';return`<div class="banner" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>${d===null?'Aucune sauvegarde pour l\'instant.':'Dernière sauvegarde il y a '+d+' jours.'} Tes données ne sont que sur cet appareil.</span><button class="btn sm pink" id="bk">Sauvegarder</button></div>`}
 
 /* ---------- réglages ---------- */
 function settingsSheet(){const cnt=KINDS.reduce((t,k)=>t+S[k].length,0);
  openSheet('Réglages',`<form class="fm" id="fm"><label class="half"><span>Devise</span><input name="cur" value="${esc(S.settings.cur||'MAD')}"></label><div class="fmacts" style="align-items:end"><button class="btn" type="submit">Enregistrer</button></div></form>
+ ${MODE==='cloud'?'':`<h2>Synchronisation téléphone ↔ Mac</h2><p class="note" id="systat">${syncTxt()}</p>
+ <form class="fm" id="syf"><label><span>Dépôt GitHub privé</span><input name="repo" placeholder="Ziyaddev-web/altora-data" value="${esc(SY.repo||'')}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+ <label><span>Jeton GitHub</span><input name="token" type="password" placeholder="${SY.token?'•••••••• (enregistré)':'github_pat_…'}" autocomplete="off"></label>
+ <div class="fmacts"><button class="btn" type="submit">${syncOn()?'Enregistrer et synchroniser':'Activer la synchro'}</button></div></form>
+ ${syncOn()?`<div class="acts"><button class="btn ghost" id="synow">Synchroniser maintenant</button><button class="btn ghost" id="sypull">Remplacer cet appareil par les données en ligne</button><button class="btn ghost" id="syoff">Désactiver ici</button></div>`:''}
+ <p class="note">Même dépôt et même jeton sur le téléphone et le Mac. Les modifications partent en quelques secondes et arrivent à l'ouverture de l'app ou toutes les minutes. Hors ligne, l'app fonctionne et rattrape à la reconnexion.</p>`}
  <h2>Sauvegarde</h2><p class="note">${cnt} éléments · ${MODE==='cloud'?'synchronisés avec ton compte Claude':'stockés sur cet appareil'}. ${MODE==='cloud'?'':'Dernière sauvegarde : '+(S.settings.lastBackup?fdate(S.settings.lastBackup):'jamais')+'. '}Envoie-toi le fichier (WhatsApp, e-mail, Fichiers, Drive) au moins une fois par semaine.</p>
  <div class="acts"><button class="btn ghost" id="cp">Copier la sauvegarde</button><button class="btn ghost" id="dl">Envoyer / enregistrer le fichier</button></div>
  <h2>Restaurer</h2><p class="note">Remplace toutes les données actuelles.</p>
@@ -526,6 +532,11 @@ function settingsSheet(){const cnt=KINDS.reduce((t,k)=>t+S[k].length,0);
  <div class="acts"><button class="btn ghost" id="ib">Restaurer le texte collé</button><label class="btn ghost" style="display:inline-grid;place-items:center">Choisir un fichier<input type="file" id="if" accept=".json,application/json" hidden></label></div>
  <h2>Zone sensible</h2><div class="acts"><button class="btn danger" id="del">Supprimer</button></div><p class="note">Efface tous les contacts, projets, paiements et dépenses.</p>`,b=>{
   b.querySelector('#fm').addEventListener('submit',e=>{e.preventDefault();const fd=new FormData(e.target);S.settings.cur=fd.get('cur').trim()||'MAD';putSettings();closeSheet();toast('Enregistré')});
+  const sf=b.querySelector('#syf');sf&&sf.addEventListener('submit',e=>{e.preventDefault();const fd=new FormData(sf);const repo=String(fd.get('repo')||'').trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$|\/$/g,''),tk=String(fd.get('token')||'').trim();
+   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast('Dépôt au format compte/nom');return}if(!tk&&!SY.token){toast('Colle ton jeton GitHub');return}SY.repo=repo;if(tk)SY.token=tk;SY.err='';saveSY();settingsSheet();sync(true)});
+  const sn=b.querySelector('#synow');sn&&sn.addEventListener('click',()=>sync(true));
+  const sp=b.querySelector('#sypull');sp&&sp.addEventListener('click',()=>{if(sp.dataset.arm){pullReplace();return}sp.dataset.arm=1;sp.textContent='Confirmer : écraser cet appareil';setTimeout(()=>{delete sp.dataset.arm;sp.textContent='Remplacer cet appareil par les données en ligne'},3000)});
+  const so=b.querySelector('#syoff');so&&so.addEventListener('click',()=>{SY={};try{localStorage.removeItem(SK)}catch(e){}settingsSheet();render();toast('Synchro désactivée sur cet appareil')});
   const json=backupJSON;
   b.querySelector('#cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(json());markBackup();toast('Copié')}catch(e){$('#imp').value=json();$('#imp').select();toast('Sélectionné, copie-le')}});
   b.querySelector('#dl').addEventListener('click',()=>shareBackup());
@@ -537,7 +548,37 @@ async function restore(txt){let d;try{d=JSON.parse(txt)}catch(e){toast('Sauvegar
  await replaceAll(d);if(d.settings){S.settings={...S.settings,...d.settings};putSettings()}closeSheet();toast('Données restaurées')}
 async function replaceAll(d){const old={};KINDS.forEach(k=>old[k]=S[k].map(x=>x.id));KINDS.forEach(k=>S[k]=[]);PC=null;
  if(DB){for(const k of KINDS){for(const id of old[k])await DB.doc(BASE+k+'/'+id).delete().catch(()=>{});for(const r of d[k]||[])if(r&&r.id){S[k].push(r);await DB.doc(BASE+k+'/'+r.id).set(r).catch(cloudErr)}}}
- else{KINDS.forEach(k=>S[k]=(d[k]||[]).filter(r=>r&&r.id));saveLocal()}render()}
+ else{const now=Date.now();KINDS.forEach(k=>{const nw=(d[k]||[]).filter(r=>r&&r.id).map(r=>({...r,upd:now})),ids=new Set(nw.map(r=>r.id));old[k].forEach(id=>{if(!ids.has(id))S.deleted[id]=now});S[k]=nw});saveLocal()}render()}
+
+/* ---------- synchronisation téléphone ↔ Mac (dépôt GitHub privé) ---------- */
+const SK='altora:sync',SFILE='altora-data.json';let SY=(()=>{try{return JSON.parse(localStorage.getItem(SK)||'{}')}catch(e){return{}}})(),SYT=null,SYB=false;
+const saveSY=()=>{try{localStorage.setItem(SK,JSON.stringify({repo:SY.repo,token:SY.token,last:SY.last,err:SY.err}))}catch(e){}};
+const syncOn=()=>MODE!=='cloud'&&!!(SY.repo&&SY.token);
+function schedSync(){if(!syncOn())return;clearTimeout(SYT);SYT=setTimeout(()=>sync(),1500)}
+const enc=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)};
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const gh=(method,body)=>fetch(`https://api.github.com/repos/${SY.repo}/contents/${SFILE}`,{method,cache:'no-store',headers:{Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+const snap=()=>({contacts:S.contacts,projects:S.projects,payments:S.payments,expenses:S.expenses,settings:S.settings,deleted:S.deleted});
+const canon=d=>JSON.stringify([...KINDS.map(k=>[...(d[k]||[])].sort((a,b)=>a.id<b.id?-1:1)),d.settings||{},Object.keys(d.deleted||{}).sort().map(k=>[k,d.deleted[k]])]);
+function mergeData(L,R){const old=Date.now()-180*864e5,del={};[L.deleted,R.deleted].forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(v>old&&(!del[k]||v>del[k]))del[k]=v}));
+ const out={deleted:del};KINDS.forEach(k=>{const m=new Map();(L[k]||[]).forEach(r=>m.set(r.id,r));(R[k]||[]).forEach(r=>{const a=m.get(r.id);if(!a||(r.upd||0)>(a.upd||0))m.set(r.id,r)});
+  out[k]=[...m.values()].filter(r=>!(del[r.id]&&del[r.id]>=(r.upd||0)))});
+ const ls=L.settings||{},rs=R.settings||{};out.settings=(rs._upd||0)>(ls._upd||0)?{...ls,...rs}:{...rs,...ls};return out}
+function applyData(m){KINDS.forEach(k=>S[k]=m[k]||[]);S.settings={cur:'MAD',...(m.settings||{})};S.deleted=m.deleted||{};PC=null;saveLocal(true);render()}
+const syncErr=e=>{const c=e&&e.code;return c===401?'jeton invalide ou expiré':c===403?'le jeton n\'a pas le droit d\'écrire (Contents : Read and write)':c===404?'dépôt introuvable ou jeton sans accès à ce dépôt':e instanceof TypeError?'pas de connexion, nouvel essai plus tard':'erreur GitHub '+(c||'')};
+async function pull(){const r=await gh('GET');if(r.status===404)return{remote:null,sha:null};if(!r.ok)throw{code:r.status};const j=await r.json();return{remote:JSON.parse(dec(j.content)),sha:j.sha}}
+async function sync(manual){if(!syncOn()||SYB)return;SYB=true;syncUI();
+ try{for(let i=0;i<4;i++){const{remote,sha}=await pull(),local=snap(),m=mergeData(local,remote||{});
+   if(canon(m)!==canon(local))applyData(m);
+   if(!remote||canon(m)!==canon(remote)){const p=await gh('PUT',{message:'Synchro '+new Date().toISOString(),content:enc(JSON.stringify({app:'altora',v:1,...m})),...(sha?{sha}:{})});
+    if(p.status===409||p.status===422){if(i===3)throw{code:p.status};continue}if(!p.ok)throw{code:p.status}}
+   SY.last=Date.now();SY.err='';break}}
+ catch(e){SY.err=syncErr(e)}finally{SYB=false;saveSY();syncUI();if(manual)toast(SY.err?'Synchro : '+SY.err:'Synchronisé')}}
+async function pullReplace(){try{const{remote}=await pull();if(!remote){toast('Rien en ligne pour l\'instant');return}applyData({...remote,deleted:remote.deleted||{}});SY.last=Date.now();SY.err='';saveSY();syncUI();toast('Données en ligne chargées')}catch(e){SY.err=syncErr(e);saveSY();syncUI();toast('Synchro : '+SY.err)}}
+const hm=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function syncTxt(){if(!syncOn())return'Désactivée. Tes données restent sur cet appareil.';return`Active · ${esc(SY.repo)} · ${SYB?'synchronisation…':SY.last?'dernière synchro '+hm(SY.last):'jamais synchronisé'}${SY.err?`<br><b style="color:var(--pink)">Problème : ${esc(SY.err)}</b>`:''}`}
+function syncUI(){const e=document.getElementById('systat');if(e)e.innerHTML=syncTxt();const d=document.getElementById('sydot');if(d){d.hidden=!syncOn();d.style.background=SY.err?'var(--pink)':'var(--sky)'}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});addEventListener('online',()=>sync());setInterval(()=>{if(document.visibilityState==='visible')sync()},60000);
 function demo(){const c=(name,person,service,source,value,stage,nextAction,nd)=>({id:uid(),name,person,service,source,value,stage,nextAction,nextDate:nd===null?'':addD(nd),phone:'',email:'',notes:'',created:addD(-20)});
  const cs=[c('Atlas Immobilier','Karim B.','Site web','Recommandation',25000,'Gagné','',null),c('Café Nomade','Salma R.','Site web + SEO','Instagram',12000,'Gagné','',null),
  c('Riad Zitoun','Youssef A.','ERP','LinkedIn',38000,'Proposition','Relancer la proposition',0),c('Clinique Dentaire Anfa','Dr Lina M.','CRM','Prospection',9000,'Qualifié','Envoyer le devis',2),
@@ -585,9 +626,10 @@ $('#fab').addEventListener('click',()=>{
   if(a==='c')contactSheet(null);else if(a==='p')projectSheet(null);else if(a==='y')S.projects.length?paymentSheet(null):toast('Crée d\'abord un projet');else if(a==='e')expenseSheet(null)}))});
 
 /* ---------- démarrage ---------- */
-function ready(){$('#ld').remove();render()}
+function ready(){$('#ld').remove();render();syncUI()}
+window.ALTORA={get S(){return S},put,del,sync};
 const inClaude=!!(window.claude&&window.claude.use);
-if(!inClaude){loadLocal();ready();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if(!inClaude){loadLocal();ready();sync();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
 else{let done=false;const fall=()=>{if(done)return;done=true;MODE='local-fallback';loadLocal();ready()};const tm=setTimeout(fall,10000);
  (async()=>{try{const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return fall();
